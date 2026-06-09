@@ -1,0 +1,3424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>1D Service Update Manager</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Sora:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0f14;
+    --surface: #13161e;
+    --surface2: #1a1e2a;
+    --surface3: #212536;
+    --border: #2a2f42;
+    --border2: #343a52;
+    --accent: #4f8ef7;
+    --accent2: #7b5cf0;
+    --accent3: #00d4aa;
+    --text: #e8eaf2;
+    --text2: #9198b4;
+    --text3: #5c6380;
+    --danger: #f05c7a;
+    --warning: #f5a623;
+    --success: #00d4aa;
+    --info: #4f8ef7;
+    --mono: 'DM Mono', monospace;
+    --sans: 'Sora', sans-serif;
+    --radius: 10px;
+    --radius-lg: 16px;
+    --shadow: 0 4px 24px rgba(0,0,0,0.4);
+    --glow: 0 0 0 1px rgba(79,142,247,0.15), 0 4px 24px rgba(79,142,247,0.08);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  /* SIDEBAR LAYOUT */
+  .app-layout {
+    display: flex;
+    min-height: 100vh;
+  }
+
+  .app-sidebar {
+    width: 220px;
+    min-width: 220px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 100vh;
+    z-index: 100;
+    overflow-y: auto;
+  }
+
+  .sidebar-brand {
+    padding: 20px 18px 16px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .brand-icon {
+    width: 32px; height: 32px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px;
+    margin-bottom: 10px;
+  }
+  .brand-name { font-weight: 700; font-size: 14px; letter-spacing: -0.3px; line-height: 1.3; }
+  .brand-sub { font-size: 10px; color: var(--text3); font-family: var(--mono); margin-top: 2px; }
+
+  .sidebar-meta {
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .sidebar-meta-label {
+    font-size: 9px;
+    font-family: var(--mono);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--text3);
+    margin-bottom: 6px;
+  }
+  .sidebar-meta-value {
+    font-size: 12px;
+    color: var(--text2);
+    font-family: var(--mono);
+    word-break: break-all;
+    line-height: 1.5;
+  }
+  .sidebar-meta-value span { color: var(--accent); font-weight: 500; }
+
+  /* NAV TABS — now vertical */
+  .nav-tabs {
+    flex: 1;
+    padding: 10px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    overflow-y: auto;
+  }
+  .nav-tab {
+    padding: 9px 18px;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text2);
+    border-left: 2px solid transparent;
+    white-space: nowrap;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    border-radius: 0;
+  }
+  .nav-tab:hover { color: var(--text); background: var(--surface2); }
+  .nav-tab.active {
+    color: var(--accent);
+    border-left-color: var(--accent);
+    background: rgba(79,142,247,0.07);
+  }
+  .tab-badge {
+    font-size: 10px; font-family: var(--mono);
+    background: var(--surface2);
+    border-radius: 10px;
+    padding: 1px 6px;
+    color: var(--text2);
+    margin-left: auto;
+  }
+  .nav-tab.active .tab-badge { background: rgba(79,142,247,0.15); color: var(--accent); }
+
+  .sidebar-footer {
+    padding: 14px 18px;
+    border-top: 1px solid var(--border);
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  /* MAIN CONTENT */
+  .app-main {
+    margin-left: 220px;
+    padding: 28px 32px;
+    flex: 1;
+    min-width: 0;
+  }
+
+  /* RESPONSIVE */
+  @media (max-width: 900px) {
+    .app-sidebar { width: 180px; min-width: 180px; }
+    .app-main { margin-left: 180px; padding: 16px; }
+  }
+  @media (max-width: 640px) {
+    .app-layout { flex-direction: column; }
+    .app-sidebar { position: static; width: 100%; height: auto; flex-direction: row; flex-wrap: wrap; border-right: none; border-bottom: 1px solid var(--border); }
+    .app-main { margin-left: 0; padding: 14px; }
+    .nav-tabs { flex-direction: row; flex-wrap: wrap; padding: 6px 8px; }
+    .nav-tab { border-left: none; border-bottom: 2px solid transparent; padding: 7px 10px; }
+    .nav-tab.active { border-bottom-color: var(--accent); background: none; }
+  }
+
+  /* SECTIONS */
+  .section { display: none; }
+  .section.active { display: block; }
+
+  .section-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 24px;
+    gap: 16px;
+  }
+  .section-title { font-size: 20px; font-weight: 700; letter-spacing: -0.5px; }
+  .section-subtitle { font-size: 12px; color: var(--text2); margin-top: 2px; font-family: var(--mono); }
+
+  /* CARDS */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 24px;
+    margin-bottom: 20px;
+  }
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .card-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card-title-icon {
+    width: 28px; height: 28px;
+    border-radius: 7px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px;
+  }
+
+  /* FORMS */
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 16px;
+  }
+  .form-grid-2 { grid-template-columns: repeat(2, 1fr); }
+  .form-grid-3 { grid-template-columns: repeat(3, 1fr); }
+
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-group.span-2 { grid-column: span 2; }
+  .form-group.span-3 { grid-column: span 3; }
+  .form-group.full { grid-column: 1 / -1; }
+
+  label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text2);
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    font-family: var(--mono);
+  }
+
+  input, select, textarea {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 13px;
+    padding: 9px 12px;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    outline: none;
+    width: 100%;
+  }
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(79,142,247,0.12);
+  }
+  textarea { resize: vertical; min-height: 90px; }
+  select option { background: var(--surface2); }
+  input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(0.6); cursor: pointer; }
+
+  /* BUTTONS */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s;
+    font-family: var(--sans);
+    white-space: nowrap;
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: #fff;
+  }
+  .btn-primary:hover { background: #3d7be8; transform: translateY(-1px); }
+  .btn-secondary {
+    background: var(--surface2);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .btn-secondary:hover { border-color: var(--border2); background: var(--surface3); }
+  .btn-danger {
+    background: rgba(240,92,122,0.12);
+    color: var(--danger);
+    border: 1px solid rgba(240,92,122,0.2);
+  }
+  .btn-danger:hover { background: rgba(240,92,122,0.2); }
+  .btn-success {
+    background: rgba(0,212,170,0.12);
+    color: var(--success);
+    border: 1px solid rgba(0,212,170,0.2);
+  }
+  .btn-success:hover { background: rgba(0,212,170,0.2); }
+  .btn-sm { padding: 5px 10px; font-size: 11px; }
+  .btn-xs { padding: 3px 8px; font-size: 10px; border-radius: 5px; }
+  .btn-icon { padding: 6px; border-radius: 6px; }
+
+  /* STATUS BADGES */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 9px;
+    border-radius: 20px;
+    font-size: 10px;
+    font-weight: 700;
+    font-family: var(--mono);
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+  }
+  .badge::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+  .badge-not-started { background: rgba(92,99,128,0.15); color: var(--text3); }
+  .badge-in-progress { background: rgba(79,142,247,0.15); color: var(--accent); }
+  .badge-passed { background: rgba(0,212,170,0.15); color: var(--success); }
+  .badge-failed { background: rgba(240,92,122,0.15); color: var(--danger); }
+  .badge-blocked { background: rgba(245,166,35,0.15); color: var(--warning); }
+  .badge-completed { background: rgba(123,92,240,0.15); color: var(--accent2); }
+  .badge-not-tested { background: rgba(92,99,128,0.15); color: var(--text3); }
+  .badge-retest { background: rgba(245,166,35,0.15); color: var(--warning); }
+  .badge-approved { background: rgba(0,212,170,0.15); color: var(--success); }
+  .badge-pending { background: rgba(79,142,247,0.15); color: var(--accent); }
+  .badge-draft { background: rgba(92,99,128,0.15); color: var(--text2); }
+  .badge-rejected { background: rgba(240,92,122,0.15); color: var(--danger); }
+
+  /* DASHBOARD */
+  .dashboard-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+    gap: 14px;
+    margin-bottom: 24px;
+  }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.2s, transform 0.2s;
+  }
+  .stat-card:hover { transform: translateY(-2px); }
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--stat-color, var(--accent));
+  }
+  .stat-icon {
+    font-size: 20px;
+    margin-bottom: 10px;
+    display: block;
+  }
+  .stat-value {
+    font-size: 32px;
+    font-weight: 700;
+    font-family: var(--mono);
+    color: var(--stat-color, var(--text));
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+  .stat-label {
+    font-size: 11px;
+    color: var(--text2);
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  /* TABLE */
+  .table-wrap { overflow-x: auto; border-radius: var(--radius); }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  thead tr {
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+  }
+  th {
+    padding: 10px 14px;
+    text-align: left;
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--text2);
+    text-transform: uppercase;
+    letter-spacing: 0.7px;
+    font-family: var(--mono);
+    white-space: nowrap;
+  }
+  tbody tr {
+    border-bottom: 1px solid var(--border);
+    transition: background 0.15s;
+  }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: var(--surface2); }
+  td {
+    padding: 10px 14px;
+    vertical-align: middle;
+    color: var(--text);
+  }
+  td.mono { font-family: var(--mono); font-size: 12px; color: var(--text2); }
+  .td-actions { display: flex; gap: 6px; align-items: center; }
+
+  /* MODAL */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(4px);
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius-lg);
+    width: 100%;
+    max-width: 760px;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: var(--shadow);
+    animation: modalIn 0.2s ease;
+  }
+  @keyframes modalIn {
+    from { opacity: 0; transform: scale(0.96) translateY(8px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+  }
+  .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    background: var(--surface);
+    z-index: 1;
+  }
+  .modal-title { font-size: 15px; font-weight: 700; }
+  .modal-body { padding: 24px; }
+  .modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 16px 24px;
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+    position: sticky;
+    bottom: 0;
+  }
+  .btn-close {
+    background: none;
+    border: none;
+    color: var(--text2);
+    cursor: pointer;
+    font-size: 18px;
+    line-height: 1;
+    padding: 2px;
+    transition: color 0.2s;
+  }
+  .btn-close:hover { color: var(--text); }
+
+  /* FILE UPLOAD */
+  .file-drop {
+    border: 2px dashed var(--border);
+    border-radius: var(--radius);
+    padding: 28px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: var(--surface2);
+  }
+  .file-drop:hover, .file-drop.drag-over {
+    border-color: var(--accent);
+    background: rgba(79,142,247,0.05);
+  }
+  .file-drop-icon { font-size: 28px; margin-bottom: 8px; display: block; }
+  .file-drop-text { font-size: 13px; color: var(--text2); }
+  .file-drop-text strong { color: var(--accent); }
+  .file-list { margin-top: 12px; display: flex; flex-direction: column; gap: 6px; }
+  .file-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--surface3);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 8px 12px;
+    font-size: 12px;
+  }
+  .file-item-name { display: flex; align-items: center; gap: 8px; color: var(--text2); }
+  .file-item-icon { font-size: 15px; }
+
+  /* READINESS BAR */
+  .readiness-wrap { margin-top: 16px; }
+  .readiness-label { display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 12px; }
+  .readiness-bar { height: 8px; background: var(--surface3); border-radius: 4px; overflow: hidden; }
+  .readiness-fill { height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--accent), var(--accent3)); transition: width 0.5s ease; }
+
+  /* PROGRESS RING */
+  .progress-ring { position: relative; display: inline-flex; align-items: center; justify-content: center; }
+  .progress-ring svg { transform: rotate(-90deg); }
+  .progress-ring-text {
+    position: absolute;
+    font-size: 18px;
+    font-weight: 700;
+    font-family: var(--mono);
+    text-align: center;
+  }
+  .progress-ring-sub { font-size: 9px; color: var(--text2); }
+
+  /* EMPTY STATE */
+  .empty-state {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--text3);
+  }
+  .empty-state-icon { font-size: 36px; margin-bottom: 10px; display: block; opacity: 0.5; }
+  .empty-state-text { font-size: 13px; }
+
+  /* DIVIDER */
+  .divider { height: 1px; background: var(--border); margin: 20px 0; }
+
+  /* TAGS INPUT */
+  .tags-input-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 7px 10px;
+    min-height: 40px;
+    align-items: center;
+    cursor: text;
+  }
+  .tags-input-wrap:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(79,142,247,0.12); }
+  .tag {
+    background: rgba(79,142,247,0.15);
+    color: var(--accent);
+    border-radius: 4px;
+    padding: 2px 7px 2px 8px;
+    font-size: 11px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .tag-remove { cursor: pointer; color: var(--text2); font-size: 13px; line-height: 1; }
+  .tag-remove:hover { color: var(--danger); }
+  .tags-input {
+    border: none;
+    background: none;
+    outline: none;
+    font-family: var(--sans);
+    font-size: 13px;
+    color: var(--text);
+    flex: 1;
+    min-width: 80px;
+    padding: 2px 0;
+    box-shadow: none;
+  }
+
+  /* NOTIFICATION */
+  .notification {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius);
+    padding: 12px 18px;
+    font-size: 13px;
+    box-shadow: var(--shadow);
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    opacity: 0;
+    transform: translateY(10px);
+    transition: all 0.3s;
+    max-width: 320px;
+  }
+  .notification.show { opacity: 1; transform: translateY(0); }
+  .notification.success { border-left: 3px solid var(--success); }
+  .notification.error { border-left: 3px solid var(--danger); }
+
+  /* EXPORT OPTIONS */
+  .export-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .export-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .export-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+  .export-card-icon { font-size: 32px; margin-bottom: 10px; display: block; }
+  .export-card-title { font-weight: 600; font-size: 13px; margin-bottom: 4px; }
+  .export-card-sub { font-size: 11px; color: var(--text2); }
+
+  /* FORM RESPONSIVE */
+  @media (max-width: 900px) {
+    .form-grid { grid-template-columns: 1fr; }
+    .form-group.span-2, .form-group.span-3 { grid-column: span 1; }
+    .export-grid { grid-template-columns: 1fr; }
+    .dashboard-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  /* SCOPE UI */
+  .scope-upload-zone {
+    border: 2px dashed var(--border);
+    border-radius: var(--radius);
+    padding: 32px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: var(--surface2);
+    min-height: 160px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  .scope-upload-zone:hover, .scope-upload-zone.drag-over {
+    border-color: var(--accent2);
+    background: rgba(123,92,240,0.05);
+  }
+  .scope-upload-icon { font-size: 32px; margin-bottom: 8px; }
+  .scope-upload-title { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+  .scope-upload-sub { font-size: 11px; color: var(--text3); }
+  .scope-file-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(123,92,240,0.12);
+    border: 1px solid rgba(123,92,240,0.25);
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-size: 12px;
+    color: var(--accent2);
+    font-family: var(--mono);
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .scope-file-remove {
+    cursor: pointer;
+    color: var(--text3);
+    font-size: 13px;
+    margin-left: 4px;
+    flex-shrink: 0;
+  }
+  .scope-file-remove:hover { color: var(--danger); }
+  .scope-items-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-height: 40px;
+  }
+  .scope-item {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 12px;
+    line-height: 1.5;
+    transition: border-color 0.15s;
+  }
+  .scope-item:hover { border-color: var(--border2); }
+  .scope-item-text { flex: 1; color: var(--text); }
+  .scope-item-num {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text3);
+    margin-right: 2px;
+    padding-top: 1px;
+    flex-shrink: 0;
+  }
+  .scope-item-del {
+    cursor: pointer;
+    color: var(--text3);
+    font-size: 13px;
+    flex-shrink: 0;
+    padding-top: 1px;
+    line-height: 1;
+  }
+  .scope-item-del:hover { color: var(--danger); }
+  .scope-item.accent { border-left: 2px solid var(--accent); }
+  .scope-item.success { border-left: 2px solid var(--success); }
+  .scope-item.danger { border-left: 2px solid var(--danger); }
+  .scope-item.warning { border-left: 2px solid var(--warning); }
+  .scope-empty-hint { font-size: 11px; color: var(--text3); text-align: center; padding: 12px 0; }
+  .scope-ref-link-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 6px 10px;
+    font-size: 11px;
+    font-family: var(--mono);
+    color: var(--accent);
+    overflow: hidden;
+  }
+  .scope-ref-link-item span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* SCOPE TREE (parent/child) */
+  .scope-parent-block {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin-bottom: 10px;
+    overflow: hidden;
+  }
+  .scope-parent-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 12px;
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+    transition: background 0.15s;
+  }
+  .scope-parent-row:hover { background: var(--surface3); }
+  .scope-parent-toggle {
+    cursor: pointer;
+    font-size: 11px;
+    color: var(--text2);
+    width: 18px;
+    flex-shrink: 0;
+    padding-top: 2px;
+    user-select: none;
+    transition: transform 0.2s;
+  }
+  .scope-parent-toggle.open { transform: rotate(90deg); }
+  .scope-parent-body { flex: 1; min-width: 0; }
+  .scope-parent-top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 3px;
+  }
+  .scope-parent-id {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text3);
+    flex-shrink: 0;
+  }
+  .scope-parent-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    flex: 1;
+  }
+  .scope-parent-meta {
+    font-size: 11px;
+    color: var(--text2);
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .scope-parent-meta span { display: flex; align-items: center; gap: 4px; }
+  .scope-parent-actions {
+    display: flex;
+    gap: 5px;
+    flex-shrink: 0;
+  }
+  .scope-children-list {
+    background: var(--surface);
+    padding: 6px 10px 6px 32px;
+  }
+  .scope-children-list.hidden { display: none; }
+  .scope-child-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    margin-bottom: 6px;
+    background: var(--surface2);
+    transition: border-color 0.15s;
+    position: relative;
+  }
+  .scope-child-row::before {
+    content: '';
+    position: absolute;
+    left: -16px;
+    top: 16px;
+    width: 12px;
+    height: 1px;
+    background: var(--border2);
+  }
+  .scope-child-row:hover { border-color: var(--border2); }
+  .scope-child-connector {
+    width: 2px;
+    background: var(--border);
+    border-radius: 2px;
+    align-self: stretch;
+    flex-shrink: 0;
+    margin-right: 2px;
+  }
+  .scope-child-body { flex: 1; min-width: 0; }
+  .scope-child-top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 2px;
+  }
+  .scope-child-id { font-family: var(--mono); font-size: 10px; color: var(--text3); }
+  .scope-child-name { font-size: 12px; font-weight: 500; color: var(--text); flex: 1; }
+  .scope-child-desc { font-size: 11px; color: var(--text2); margin-top: 2px; line-height: 1.4; }
+  .scope-child-actions { display: flex; gap: 4px; flex-shrink: 0; }
+  .scope-add-child-row {
+    display: flex;
+    gap: 8px;
+    padding: 6px 0 4px;
+    align-items: center;
+  }
+  .scope-add-child-input {
+    flex: 1;
+    background: var(--surface2);
+    border: 1px dashed var(--border2);
+    border-radius: 7px;
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 12px;
+    padding: 6px 10px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .scope-add-child-input:focus { border-color: var(--success); border-style: solid; }
+  .scope-add-child-input::placeholder { color: var(--text3); }
+
+  /* SCOPE TREE PRIORITY DOTS */
+  .prio-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    display: inline-block;
+  }
+  .prio-dot.High { background: var(--danger); }
+  .prio-dot.Medium { background: var(--warning); }
+  .prio-dot.Low { background: var(--success); }
+
+  /* GROUPED TASK VIEW */
+  .task-group {
+    margin-bottom: 16px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+  }
+  .task-group-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 16px;
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.15s;
+  }
+  .task-group-header:hover { background: var(--surface3); }
+  .task-group-toggle { font-size: 11px; color: var(--text2); transition: transform 0.2s; }
+  .task-group-toggle.open { transform: rotate(90deg); }
+  .task-group-title { font-size: 13px; font-weight: 600; flex: 1; display: flex; align-items: center; gap: 8px; }
+  .task-group-scope-id { font-family: var(--mono); font-size: 10px; color: var(--text3); }
+  .task-group-meta { font-size: 11px; color: var(--text2); display: flex; gap: 12px; align-items: center; }
+  .task-group-body { background: var(--surface); }
+  .task-group-body.hidden { display: none; }
+  .task-group-body table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .task-group-body th { padding: 8px 14px; text-align: left; font-size: 10px; font-weight: 700; color: var(--text3); text-transform: uppercase; letter-spacing: 0.7px; font-family: var(--mono); background: var(--surface2); border-bottom: 1px solid var(--border); }
+  .task-group-body td { padding: 9px 14px; vertical-align: middle; border-bottom: 1px solid var(--border); }
+  .task-group-body tr:last-child td { border-bottom: none; }
+  .task-group-body tr:hover td { background: var(--surface2); }
+  .task-row-scope-tag { font-size: 9px; font-family: var(--mono); background: rgba(0,212,170,0.1); color: var(--success); border-radius: 4px; padding: 1px 5px; }
+  .task-row-independent-tag { font-size: 9px; font-family: var(--mono); background: rgba(92,99,128,0.12); color: var(--text2); border-radius: 4px; padding: 1px 5px; }
+  .task-group-add-row { padding: 8px 14px; display: flex; gap: 8px; align-items: center; border-top: 1px dashed var(--border); }
+  .task-group-add-input { flex: 1; background: var(--surface2); border: 1px dashed var(--border2); border-radius: 7px; color: var(--text); font-family: var(--sans); font-size: 12px; padding: 5px 10px; outline: none; transition: border-color 0.2s; }
+  .task-group-add-input:focus { border-color: var(--accent); border-style: solid; }
+  .task-group-add-input::placeholder { color: var(--text3); }
+  .active-view-btn { border-color: var(--accent) !important; color: var(--accent) !important; }
+
+
+
+  /* CLIENT LAUNCHER + PLATFORM UPDATES */
+  .client-launcher {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    background: radial-gradient(circle at top left, rgba(79,142,247,0.14), transparent 34%), var(--bg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+  .client-launcher.hidden { display: none; }
+  .client-panel {
+    width: min(980px, 100%);
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 22px;
+    padding: 28px;
+    box-shadow: var(--shadow);
+  }
+  .client-panel-top { display:flex; justify-content:space-between; gap:20px; align-items:flex-start; margin-bottom:22px; }
+  .client-panel-title { font-size:24px; font-weight:700; letter-spacing:-0.6px; }
+  .client-panel-sub { color:var(--text2); font-size:13px; margin-top:4px; }
+  .client-grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap:14px; margin-top:18px; }
+  .client-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 18px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .client-card:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: var(--glow); }
+  .client-card-name { font-size:15px; font-weight:700; margin-bottom:5px; }
+  .client-card-meta { font-size:11px; color:var(--text2); font-family:var(--mono); }
+  .client-card-actions { display:flex; gap:8px; margin-top:14px; }
+  .platform-update-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 16px;
+    margin-bottom: 12px;
+    display:grid;
+    grid-template-columns: 1fr auto;
+    gap: 12px;
+    align-items:center;
+  }
+  .platform-update-card:hover { border-color: var(--accent); }
+  .platform-update-title { font-size:14px; font-weight:700; }
+  .platform-update-meta { font-size:11px; color:var(--text2); font-family:var(--mono); margin-top:4px; display:flex; gap:12px; flex-wrap:wrap; }
+  .platform-update-actions { display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end; }
+  @media (max-width: 700px) {
+    .client-panel-top, .platform-update-card { grid-template-columns:1fr; display:block; }
+    .platform-update-actions { justify-content:flex-start; margin-top:12px; }
+  }
+
+  /* PRINT */
+  @media print {
+    .app-sidebar, .btn, .modal-overlay, .notification, .td-actions { display: none !important; }
+    .section { display: block !important; }
+    .app-main { margin-left: 0 !important; }
+    body { background: #fff; color: #000; }
+  }
+</style>
+</head>
+<body>
+
+<!-- CLIENT LAUNCHER -->
+<div class="client-launcher" id="client-launcher">
+  <div class="client-panel">
+    <div class="client-panel-top">
+      <div>
+        <div class="client-panel-title">Select Client Workspace</div>
+        <div class="client-panel-sub">Choose a client first. Each client has its own dashboard, tasks, test cases, evidence, and Platform Update history.</div>
+      </div>
+      <button class="btn btn-primary" onclick="openNewClientModal()">＋ Add Client</button>
+    </div>
+    <div style="display:flex;gap:10px;align-items:center;">
+      <input id="client-search" type="text" placeholder="Search client..." oninput="renderClientLauncher()">
+      <button class="btn btn-secondary" onclick="renderClientLauncher()">Refresh</button>
+    </div>
+
+    <div id="client-quick-add" style="display:none;margin-top:16px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:16px;">
+      <div style="font-size:13px;font-weight:700;margin-bottom:12px;">Add New Client</div>
+      <div class="form-grid" style="grid-template-columns:1fr 1fr auto;align-items:end;">
+        <div class="form-group"><label>Client Name</label><input id="quick-client-name" type="text" placeholder="e.g. Programmed"></div>
+        <div class="form-group"><label>First Service Update</label><input id="quick-client-update" type="text" placeholder="e.g. Service Update 10.0.48"></div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-secondary" onclick="document.getElementById('client-quick-add').style.display='none'">Cancel</button>
+          <button class="btn btn-primary" onclick="createClientFromQuickAdd()">Create</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="client-grid" id="client-grid"></div>
+  </div>
+</div>
+
+<!-- HEADER -->
+<div class="app-layout">
+
+<!-- SIDEBAR -->
+<aside class="app-sidebar">
+  <div class="sidebar-brand">
+    <div class="brand-icon">&#x26A1;</div>
+    <div class="brand-name">1D Service Update Manager</div>
+    <div class="brand-sub">1Dynamics — Client Delivery Tracker</div>
+  </div>
+
+  <div class="sidebar-meta">
+    <div class="sidebar-meta-label">Client</div>
+    <div class="sidebar-meta-value"><span id="header-client-name">—</span></div>
+  </div>
+  <div class="sidebar-meta" style="padding-top:8px;">
+    <div class="sidebar-meta-label">Service Update</div>
+    <div class="sidebar-meta-value"><span id="header-update-name">—</span></div>
+  </div>
+  <div class="sidebar-meta" style="padding-top:8px;padding-bottom:14px;">
+    <div class="sidebar-meta-label">Status</div>
+    <div style="margin-top:4px;"><div id="overall-status-badge" class="badge badge-draft">Draft</div></div>
+  </div>
+
+  <!-- NAV TABS -->
+  <nav class="nav-tabs" id="navTabs">
+    <div class="nav-tab active" onclick="switchTab('dashboard')">&#x1F4CA; Dashboard</div>
+    <div class="nav-tab" onclick="switchTab('info')">&#x1F4CB; Service Info</div>
+    <div class="nav-tab" onclick="switchTab('scope')">&#x1F3AF; Scope</div>
+    <div class="nav-tab" onclick="switchTab('tasks')">&#x2705; Tasks <span class="tab-badge" id="tab-tasks-count">0</span></div>
+    <div class="nav-tab" onclick="switchTab('testcases')">&#x1F9EA; Test Cases <span class="tab-badge" id="tab-tc-count">0</span></div>
+    <div class="nav-tab" onclick="switchTab('evidence')">&#x1F4CE; Evidence <span class="tab-badge" id="tab-ev-count">0</span></div>
+    
+    <div class="nav-tab" onclick="switchTab('platform')">🗂 Platform Update <span class="tab-badge" id="tab-pu-count">0</span></div>
+  </nav>
+
+  <div class="sidebar-footer">
+    <button class="btn btn-secondary btn-sm" onclick="showClientLauncher()" style="width:100%;justify-content:center;">🏢 Switch Client</button>
+    <button class="btn btn-primary btn-sm" onclick="openNewServiceUpdateModal()" style="width:100%;justify-content:center;">＋ Add Service Update</button>
+    <button class="btn btn-success btn-sm" onclick="savePlatformUpdate()" style="width:100%;justify-content:center;">💾 Save Platform Update</button>
+    <button class="btn btn-secondary btn-sm" onclick="openExport()" style="width:100%;justify-content:center;">&#x2B07; Export Report</button>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<main class="app-main">
+
+  <!-- ===================== DASHBOARD ===================== -->
+  <section id="section-dashboard" class="section active">
+    <div class="section-header">
+      <div>
+        <div class="section-title">Dashboard</div>
+        <div class="section-subtitle">Live summary of service update progress</div>
+      </div>
+      <button class="btn btn-secondary btn-sm" onclick="refreshDashboard()">↻ Refresh</button>
+    </div>
+
+    <div class="dashboard-grid" id="dashboard-stats"></div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><div class="card-title-icon" style="background:rgba(79,142,247,0.15);">✅</div> Task Status Breakdown</div>
+        </div>
+        <div id="task-breakdown"></div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><div class="card-title-icon" style="background:rgba(0,212,170,0.15);">🧪</div> Test Case Breakdown</div>
+        </div>
+        <div id="tc-breakdown"></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px;">
+      <div class="card-header">
+        <div class="card-title"><div class="card-title-icon" style="background:rgba(123,92,240,0.15);">🚀</div> Overall Readiness</div>
+        <div id="readiness-pct-label" style="font-size:13px;font-weight:700;font-family:var(--mono);color:var(--accent);">0%</div>
+      </div>
+      <div class="readiness-wrap">
+        <div class="readiness-bar"><div class="readiness-fill" id="readiness-fill" style="width:0%"></div></div>
+      </div>
+      <div style="display:flex;gap:24px;margin-top:16px;flex-wrap:wrap;">
+        <div style="font-size:12px;color:var(--text2);">Readiness is calculated based on passed tasks and test cases relative to total.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== INFO ===================== -->
+  <section id="section-info" class="section">
+    <div class="section-header">
+      <div>
+        <div class="section-title">Service Update Information</div>
+        <div class="section-subtitle">Core details about this service update</div>
+      </div>
+      <button class="btn btn-primary btn-sm" onclick="saveInfo()">💾 Save Info</button>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title"><div class="card-title-icon" style="background:rgba(79,142,247,0.15);">🏢</div> Client & Update Details</div>
+      </div>
+      <div class="form-grid">
+        <div class="form-group"><label>Client Name</label><input id="info-client" type="text" placeholder="e.g. Programmed" oninput="updateHeader()"></div>
+        <div class="form-group"><label>Service Update Name / Version</label><input id="info-update" type="text" placeholder="e.g. SU-2025.06 / v3.1.2" oninput="updateHeader()"></div>
+        <div class="form-group"><label>Environment</label><input id="info-env" type="text" placeholder="e.g. UAT / Sandbox / Production"></div>
+        <div class="form-group"><label>Overall Status</label>
+          <select id="info-status" onchange="updateOverallStatus()">
+            <option value="Draft">Draft</option>
+            <option value="In Progress">In Progress</option>
+            <option value="Under Review">Under Review</option>
+            <option value="Approved">Approved</option>
+            <option value="Deployed">Deployed</option>
+            <option value="On Hold">On Hold</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Planned Update Date</label><input id="info-planned-date" type="date"></div>
+        <div class="form-group"><label>Testing Start Date</label><input id="info-test-start" type="date"></div>
+        <div class="form-group"><label>Testing Completion Date</label><input id="info-test-end" type="date"></div>
+        <div class="form-group"><label>Prepared By</label><input id="info-prepared-by" type="text" placeholder="Full name"></div>
+        <div class="form-group full"><label>Notes / Comments</label><textarea id="info-notes" placeholder="Any additional notes about this service update..."></textarea></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== SCOPE ===================== -->
+  <section id="section-scope" class="section">
+    <div class="section-header">
+      <div>
+        <div class="section-title">Scope Definition</div>
+        <div class="section-subtitle">Define what is included, excluded, and assumed for this service update</div>
+      </div>
+      <button class="btn btn-primary btn-sm" onclick="saveScope()">💾 Save Scope</button>
+    </div>
+
+    <!-- ROW 1: Title + File Upload side by side -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;">
+
+      <!-- Scope Identity Card -->
+      <div class="card" style="margin-bottom:0;">
+        <div class="card-header">
+          <div class="card-title">
+            <div class="card-title-icon" style="background:rgba(79,142,247,0.12);font-size:14px;">🎯</div>
+            Scope Identity
+          </div>
+        </div>
+        <div class="form-group" style="margin-bottom:14px;">
+          <label>Scope Title</label>
+          <input id="scope-title" type="text" placeholder="e.g. D365 FO Integration Update — v3.1.2">
+        </div>
+        <div class="form-group">
+          <label>Scope Description</label>
+          <textarea id="scope-desc" style="min-height:120px;" placeholder="Provide a high-level summary of what this service update covers, the business purpose, and any key deliverables..."></textarea>
+        </div>
+      </div>
+
+      <!-- Document Upload Card -->
+      <div class="card" style="margin-bottom:0;">
+        <div class="card-header">
+          <div class="card-title">
+            <div class="card-title-icon" style="background:rgba(123,92,240,0.12);font-size:14px;">📎</div>
+            Scope Document
+          </div>
+        </div>
+        <input type="file" id="scope-file" style="display:none" accept=".pdf,.docx,.xlsx,.doc">
+        <div class="scope-upload-zone" id="scope-drop-zone"
+             onclick="document.getElementById('scope-file').click()"
+             ondrop="handleScopeDrop(event)" ondragover="handleScopeDragOver(event)" ondragleave="handleScopeDragLeave(event)">
+          <div class="scope-upload-icon">☁️</div>
+          <div class="scope-upload-title">Drop scope document here</div>
+          <div class="scope-upload-sub">or click to browse — PDF, DOCX, XLSX accepted</div>
+          <div id="scope-file-pill" style="display:none;margin-top:14px;">
+            <span class="scope-file-badge">
+              <span id="scope-file-icon">📄</span>
+              <span id="scope-file-name-text">—</span>
+              <span class="scope-file-remove" onclick="clearScopeFile(event)">✕</span>
+            </span>
+          </div>
+        </div>
+        <div style="margin-top:14px;">
+          <label style="display:block;margin-bottom:6px;">Reference Links</label>
+          <div style="display:flex;gap:8px;">
+            <input id="scope-ref-link" type="url" placeholder="https://confluence.example.com/scope-doc" style="flex:1;">
+            <button class="btn btn-secondary btn-sm" onclick="addScopeLink()">+ Add</button>
+          </div>
+          <div id="scope-links-list" style="margin-top:8px;display:flex;flex-direction:column;gap:6px;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ROW 2: In Scope / Out of Scope side by side -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;">
+
+      <!-- In Scope (Parent / Child Tree) -->
+      <div class="card" style="margin-bottom:0;border-top:3px solid var(--success);">
+        <div class="card-header">
+          <div class="card-title">
+            <div class="card-title-icon" style="background:rgba(0,212,170,0.12);font-size:14px;">&#x2705;</div>
+            In Scope
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span style="font-size:10px;color:var(--success);font-family:var(--mono);font-weight:700;" id="in-scope-count">0 parents &bull; 0 children</span>
+            <button class="btn btn-sm" style="background:rgba(0,212,170,0.12);color:var(--success);border:1px solid rgba(0,212,170,0.2);" onclick="openScopeItemModal(-1)">+ Add Parent Task</button>
+          </div>
+        </div>
+        <!-- Tree -->
+        <div id="in-scope-tree">
+          <div class="scope-empty-hint">No scope items yet. Click "Add Parent Task" to begin building the hierarchy.</div>
+        </div>
+        <div id="included-tasks-wrap" style="display:none"><input class="tags-input" id="included-input"></div>
+      </div>
+
+      <!-- Out of Scope -->
+      <div class="card" style="margin-bottom:0;border-top:3px solid var(--danger);">
+        <div class="card-header">
+          <div class="card-title">
+            <div class="card-title-icon" style="background:rgba(240,92,122,0.12);font-size:14px;">🚫</div>
+            Out of Scope
+          </div>
+          <span style="font-size:10px;color:var(--danger);font-family:var(--mono);font-weight:700;" id="out-scope-count">0 items</span>
+        </div>
+        <div style="margin-bottom:10px;">
+          <div style="display:flex;gap:8px;">
+            <input id="oos-input-new" type="text" placeholder="Add excluded item and press Enter..." style="flex:1;"
+                   onkeydown="addScopeItem(event,'oos-input-new','out-scope-items','out-scope-count','danger')">
+            <button class="btn btn-sm" style="background:rgba(240,92,122,0.12);color:var(--danger);border:1px solid rgba(240,92,122,0.2);white-space:nowrap;"
+                    onclick="addScopeItemBtn('oos-input-new','out-scope-items','out-scope-count','danger')">+ Add</button>
+          </div>
+        </div>
+        <div id="out-scope-items" class="scope-items-list">
+          <div class="scope-empty-hint">No items added yet. Type above to begin.</div>
+        </div>
+        <!-- Keep hidden wrap for backward compat with saveScope() -->
+        <div id="out-of-scope-wrap" style="display:none"><input class="tags-input" id="oos-input"></div>
+      </div>
+    </div>
+
+    <!-- ROW 3: Assumptions / Dependencies / Risks -->
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;">
+
+      <!-- Assumptions -->
+      <div class="card" style="margin-bottom:0;border-top:3px solid var(--accent);">
+        <div class="card-header">
+          <div class="card-title">
+            <div class="card-title-icon" style="background:rgba(79,142,247,0.12);font-size:14px;">💡</div>
+            Assumptions
+          </div>
+          <span style="font-size:10px;color:var(--text2);font-family:var(--mono);" id="assump-count">0</span>
+        </div>
+        <div style="margin-bottom:10px;display:flex;gap:8px;">
+          <input id="assump-input" type="text" placeholder="Add assumption..." style="flex:1;"
+                 onkeydown="addScopeItem(event,'assump-input','assump-items','assump-count','accent')">
+          <button class="btn btn-secondary btn-sm" onclick="addScopeItemBtn('assump-input','assump-items','assump-count','accent')">+</button>
+        </div>
+        <div id="assump-items" class="scope-items-list" style="min-height:80px;"></div>
+        <div style="margin-top:12px;border-top:1px solid var(--border);padding-top:10px;">
+          <label style="margin-bottom:6px;display:block;">Additional Notes</label>
+          <textarea id="scope-assumptions" style="min-height:70px;" placeholder="Free-form assumption notes..."></textarea>
+        </div>
+      </div>
+
+      <!-- Dependencies -->
+      <div class="card" style="margin-bottom:0;border-top:3px solid var(--warning);">
+        <div class="card-header">
+          <div class="card-title">
+            <div class="card-title-icon" style="background:rgba(245,166,35,0.12);font-size:14px;">🔗</div>
+            Dependencies
+          </div>
+          <span style="font-size:10px;color:var(--text2);font-family:var(--mono);" id="dep-count">0</span>
+        </div>
+        <div style="margin-bottom:10px;display:flex;gap:8px;">
+          <input id="dep-input" type="text" placeholder="Add dependency..." style="flex:1;"
+                 onkeydown="addScopeItem(event,'dep-input','dep-items','dep-count','warning')">
+          <button class="btn btn-secondary btn-sm" onclick="addScopeItemBtn('dep-input','dep-items','dep-count','warning')">+</button>
+        </div>
+        <div id="dep-items" class="scope-items-list" style="min-height:80px;"></div>
+        <div style="margin-top:12px;border-top:1px solid var(--border);padding-top:10px;">
+          <label style="margin-bottom:6px;display:block;">Additional Notes</label>
+          <textarea id="scope-dependencies" style="min-height:70px;" placeholder="Free-form dependency notes..."></textarea>
+        </div>
+      </div>
+
+      <!-- Risks -->
+      <div class="card" style="margin-bottom:0;border-top:3px solid #f05c7a;">
+        <div class="card-header">
+          <div class="card-title">
+            <div class="card-title-icon" style="background:rgba(240,92,122,0.12);font-size:14px;">⚠️</div>
+            Risks
+          </div>
+          <span style="font-size:10px;color:var(--text2);font-family:var(--mono);" id="risk-count">0</span>
+        </div>
+        <div style="margin-bottom:10px;display:flex;gap:8px;">
+          <input id="risk-input" type="text" placeholder="Add risk..." style="flex:1;"
+                 onkeydown="addScopeItem(event,'risk-input','risk-items','risk-count','danger')">
+          <button class="btn btn-secondary btn-sm" onclick="addScopeItemBtn('risk-input','risk-items','risk-count','danger')">+</button>
+        </div>
+        <div id="risk-items" class="scope-items-list" style="min-height:80px;"></div>
+        <div style="margin-top:12px;border-top:1px solid var(--border);padding-top:10px;">
+          <label style="margin-bottom:6px;display:block;">Additional Notes</label>
+          <textarea id="scope-risks" style="min-height:70px;" placeholder="Free-form risk notes..."></textarea>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== TASKS ===================== -->
+  <section id="section-tasks" class="section">
+    <div class="section-header">
+      <div>
+        <div class="section-title">Task Management</div>
+        <div class="section-subtitle">Scope-linked and independent tasks — tracked together</div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <button class="btn btn-secondary btn-sm" onclick="syncFromScope()" id="sync-scope-btn" title="Import all scope items as tasks">&#x21BB; Sync from Scope</button>
+        <button class="btn btn-primary btn-sm" onclick="openTaskModal()">&#xFF0B; Add Task</button>
+      </div>
+    </div>
+
+    <!-- Sync notice banner -->
+    <div id="sync-banner" style="display:none;background:rgba(79,142,247,0.08);border:1px solid rgba(79,142,247,0.2);border-radius:10px;padding:10px 16px;margin-bottom:14px;font-size:12px;color:var(--accent);display:flex;align-items:center;gap:10px;">
+      <span style="font-size:16px;">&#x1F517;</span>
+      <span id="sync-banner-text">Tasks are linked to scope. Scope changes will highlight un-synced tasks.</span>
+      <button class="btn btn-sm" style="background:rgba(79,142,247,0.15);color:var(--accent);border:1px solid rgba(79,142,247,0.25);margin-left:auto;" onclick="syncFromScope()">&#x21BB; Re-sync</button>
+    </div>
+
+    <!-- Task view toggle -->
+    <div style="display:flex;gap:6px;margin-bottom:14px;align-items:center;">
+      <span style="font-size:11px;color:var(--text2);font-family:var(--mono);margin-right:4px;">View:</span>
+      <button id="view-grouped-btn" class="btn btn-secondary btn-sm active-view-btn" onclick="setTaskView('grouped')">&#x1F4C2; Grouped by Scope</button>
+      <button id="view-flat-btn" class="btn btn-secondary btn-sm" onclick="setTaskView('flat')">&#x1F4CB; Flat Table</button>
+    </div>
+
+    <!-- GROUPED VIEW -->
+    <div id="tasks-grouped-view">
+      <div id="tasks-group-container">
+        <div class="empty-state" style="padding:40px;">
+          <span class="empty-state-icon">&#x1F4CB;</span>
+          <div class="empty-state-text">No tasks yet. Click "Sync from Scope" to import scope items, or "Add Task" to create one manually.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FLAT TABLE VIEW -->
+    <div id="tasks-flat-view" style="display:none;">
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Task ID</th>
+                <th>Task Name</th>
+                <th>Scope Ref</th>
+                <th>Module / Area</th>
+                <th>Priority</th>
+                <th>Assigned To</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="tasks-tbody">
+              <tr><td colspan="8"><div class="empty-state"><span class="empty-state-icon">&#x1F4CB;</span><div class="empty-state-text">No tasks yet.</div></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== TEST CASES ===================== -->
+  <section id="section-testcases" class="section">
+    <div class="section-header">
+      <div>
+        <div class="section-title">Test Case Management</div>
+        <div class="section-subtitle">Log test scenarios, results, and evidence</div>
+      </div>
+      <button class="btn btn-primary btn-sm" onclick="openTcModal()">＋ Add Test Case</button>
+    </div>
+
+    <div class="card">
+      <div class="table-wrap">
+        <table id="tc-table">
+          <thead>
+            <tr>
+              <th>TC ID</th>
+              <th>Related Task</th>
+              <th>Scenario</th>
+              <th>Status</th>
+              <th>Tested By</th>
+              <th>Test Date</th>
+              <th>Evidence</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="tc-tbody">
+            <tr><td colspan="8"><div class="empty-state"><span class="empty-state-icon">🧪</span><div class="empty-state-text">No test cases added yet. Click "+ Add Test Case" to begin.</div></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== EVIDENCE ===================== -->
+  <section id="section-evidence" class="section">
+    <div class="section-header">
+      <div>
+        <div class="section-title">Evidence Upload</div>
+        <div class="section-subtitle">Attach screenshots, documents, and test result files</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title"><div class="card-title-icon" style="background:rgba(245,166,35,0.15);">📎</div> Upload Evidence Files</div>
+      </div>
+      <div class="form-grid" style="margin-bottom:16px;">
+        <div class="form-group"><label>Link to Task</label>
+          <select id="ev-task-link"><option value="">— Select Task —</option></select>
+        </div>
+        <div class="form-group"><label>Link to Test Case</label>
+          <select id="ev-tc-link"><option value="">— Select Test Case —</option></select>
+        </div>
+        <div class="form-group"><label>Evidence Type</label>
+          <select id="ev-type">
+            <option>Screenshot</option>
+            <option>Test Result</option>
+            <option>Excel File</option>
+            <option>Word Document</option>
+            <option>PDF</option>
+            <option>Other</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Description</label><input id="ev-desc" type="text" placeholder="Brief description of evidence"></div>
+      </div>
+      <div class="file-drop" id="ev-drop-zone" onclick="document.getElementById('ev-file').click()" ondrop="handleDrop(event)" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)">
+        <span class="file-drop-icon">☁️</span>
+        <div class="file-drop-text"><strong>Click to upload</strong> or drag and drop files here</div>
+        <div style="font-size:11px;color:var(--text3);margin-top:6px;">PNG, JPG, PDF, DOCX, XLSX, XLS accepted</div>
+      </div>
+      <input type="file" id="ev-file" style="display:none" multiple accept=".png,.jpg,.jpeg,.pdf,.docx,.xlsx,.xls,.doc" onchange="addEvidence(this.files)">
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title"><div class="card-title-icon" style="background:rgba(79,142,247,0.15);">🗂</div> Evidence Library</div>
+        <span id="ev-count-label" style="font-size:11px;color:var(--text2);font-family:var(--mono);">0 files</span>
+      </div>
+      <div id="evidence-list">
+        <div class="empty-state"><span class="empty-state-icon">📂</span><div class="empty-state-text">No evidence uploaded yet.</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== PLATFORM UPDATES ===================== -->
+  <section id="section-platform" class="section">
+    <div class="section-header">
+      <div>
+        <div class="section-title">Platform Update Library</div>
+        <div class="section-subtitle">Saved service update folders for the selected client</div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-primary btn-sm" onclick="openNewServiceUpdateModal()">＋ Add Service Update</button>
+        <button class="btn btn-success btn-sm" onclick="savePlatformUpdate()">💾 Save Current Service Update</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title"><div class="card-title-icon" style="background:rgba(123,92,240,0.15);">🗂</div> Saved Service Update Folders</div>
+        <span id="platform-client-label" style="font-size:11px;color:var(--text2);font-family:var(--mono);">Client: —</span>
+      </div>
+      <div id="platform-updates-list">
+        <div class="empty-state"><span class="empty-state-icon">🗂</span><div class="empty-state-text">No saved platform updates yet. Complete testing, then click “Save Current Service Update”.</div></div>
+      </div>
+    </div>
+  </section>
+
+</main>
+</div><!-- end .app-layout -->
+
+<!-- ===================== TASK MODAL ===================== -->
+<div class="modal-overlay" id="task-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="task-modal-title">Add Task</div>
+      <button class="btn-close" onclick="closeModal('task-modal')">&#x2715;</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="task-edit-id">
+      <!-- Scope origin banner (shown when task came from scope) -->
+      <div id="task-scope-origin-banner" style="display:none;background:rgba(0,212,170,0.07);border:1px solid rgba(0,212,170,0.2);border-radius:8px;padding:8px 12px;margin-bottom:14px;font-size:12px;color:var(--success);display:flex;align-items:center;gap:8px;">
+        <span>&#x1F517;</span> <span id="task-scope-origin-text">Linked to scope item</span>
+      </div>
+      <div class="form-grid">
+        <div class="form-group"><label>Task ID</label><input id="t-id" type="text" placeholder="e.g. TSK-001"></div>
+        <div class="form-group"><label>Task Name</label><input id="t-name" type="text" placeholder="Short descriptive name"></div>
+        <div class="form-group"><label>Scope Link</label>
+          <select id="t-scope-link">
+            <option value="">— No scope link (independent) —</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Module / Area</label><input id="t-module" type="text" placeholder="e.g. Accounts Payable"></div>
+        <div class="form-group"><label>Priority</label>
+          <select id="t-priority">
+            <option>High</option><option>Medium</option><option>Low</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Assigned To</label><input id="t-assigned" type="text" placeholder="Team member name"></div>
+        <div class="form-group"><label>Status</label>
+          <select id="t-status">
+            <option>Not Started</option>
+            <option>In Progress</option>
+            <option>Passed</option>
+            <option>Failed</option>
+            <option>Blocked</option>
+            <option>Completed</option>
+          </select>
+        </div>
+        <div class="form-group full"><label>Description</label><textarea id="t-desc" placeholder="Detailed task description..."></textarea></div>
+        <div class="form-group full"><label>Expected Result</label><textarea id="t-expected" placeholder="What is the expected outcome?"></textarea></div>
+        <div class="form-group full"><label>Actual Result</label><textarea id="t-actual" placeholder="Document the actual result after testing..."></textarea></div>
+        <div class="form-group full"><label>Comments</label><textarea id="t-comments" placeholder="Additional notes or observations..."></textarea></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('task-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveTask()">Save Task</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== TEST CASE MODAL ===================== -->
+<div class="modal-overlay" id="tc-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="tc-modal-title">Add Test Case</div>
+      <button class="btn-close" onclick="closeModal('tc-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="tc-edit-id">
+      <div class="form-grid">
+        <div class="form-group"><label>Test Case ID</label><input id="tc-id" type="text" placeholder="e.g. TC-001"></div>
+        <div class="form-group"><label>Related Task</label>
+          <select id="tc-task-link"><option value="">— Select Task —</option></select>
+        </div>
+        <div class="form-group"><label>Status</label>
+          <select id="tc-status">
+            <option>Not Tested</option>
+            <option>Passed</option>
+            <option>Failed</option>
+            <option>Blocked</option>
+            <option>Retest Required</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Tested By</label><input id="tc-tested-by" type="text" placeholder="Name"></div>
+        <div class="form-group"><label>Testing Date</label><input id="tc-date" type="date"></div>
+        <div class="form-group"><label>Evidence Reference</label><input id="tc-evidence" type="text" placeholder="File name or attachment ref"></div>
+        <div class="form-group full"><label>Test Scenario</label><textarea id="tc-scenario" placeholder="Describe the scenario being tested..."></textarea></div>
+        <div class="form-group full">
+          <label>Import Test Steps from File</label>
+          <input type="file" id="tc-steps-file" style="display:none" accept=".txt,.md,.csv,.json,.html,.docx,.pdf,.xlsx,.xls" onchange="handleTcStepsFile(this.files)">
+          <div class="file-drop" id="tc-steps-drop-zone" style="padding:18px 16px;" onclick="document.getElementById('tc-steps-file').click()" ondrop="handleTcStepsDrop(event)" ondragover="handleTcStepsDragOver(event)" ondragleave="handleTcStepsDragLeave(event)">
+            <span class="file-drop-icon" style="font-size:22px;">📄</span>
+            <div class="file-drop-text"><strong>Click to upload</strong> or drag and drop a test steps file here</div>
+            <div style="font-size:11px;color:var(--text3);margin-top:6px;">TXT, CSV, MD, JSON, HTML, DOCX, PDF, XLSX accepted</div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap;">
+            <span id="tc-steps-file-name" style="font-size:11px;color:var(--text2);font-family:var(--mono);"></span>
+            <button type="button" class="btn btn-secondary btn-xs" onclick="clearTcStepsFile(event)">Clear imported file</button>
+          </div>
+        </div>
+        <div class="form-group full"><label>Test Steps</label><textarea id="tc-steps" placeholder="Step 1: ...&#10;Step 2: ...&#10;Step 3: ..."></textarea></div>
+        <div class="form-group full">
+          <label>Attach Screen Shots for This Test Case</label>
+          <input type="file" id="tc-screenshot-files" style="display:none" multiple accept="image/png,image/jpeg,image/jpg,image/webp,image/gif" onchange="handleTcScreenshots(this.files)">
+          <div class="file-drop" id="tc-screenshot-drop-zone" style="padding:18px 16px;" onclick="document.getElementById('tc-screenshot-files').click()" ondrop="handleTcScreenshotDrop(event)" ondragover="handleTcScreenshotDragOver(event)" ondragleave="handleTcScreenshotDragLeave(event)">
+            <span class="file-drop-icon" style="font-size:22px;">🖼️</span>
+            <div class="file-drop-text"><strong>Click to upload</strong> or drag and drop screenshots for different screens</div>
+            <div style="font-size:11px;color:var(--text3);margin-top:6px;">PNG, JPG, JPEG, WEBP, GIF accepted. Multiple files allowed.</div>
+          </div>
+          <div id="tc-screenshot-list" class="file-list" style="margin-top:10px;"></div>
+        </div>
+        <div class="form-group full"><label>Expected Result</label><textarea id="tc-expected" placeholder="What should happen?"></textarea></div>
+        <div class="form-group full"><label>Actual Result</label><textarea id="tc-actual" placeholder="What actually happened?"></textarea></div>
+        <div class="form-group full"><label>Comments</label><textarea id="tc-comments" placeholder="Observations, blockers, follow-ups..."></textarea></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('tc-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveTestCase()">Save Test Case</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== EXPORT MODAL ===================== -->
+<div class="modal-overlay" id="export-modal">
+  <div class="modal" style="max-width:500px;">
+    <div class="modal-header">
+      <div class="modal-title">Export Service Update Record</div>
+      <button class="btn-close" onclick="closeModal('export-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <p style="color:var(--text2);font-size:13px;margin-bottom:20px;">Choose an export format for this service update record.</p>
+      <div class="export-grid">
+        <div class="export-card" onclick="exportAs('html')">
+          <span class="export-card-icon">🌐</span>
+          <div class="export-card-title">HTML Report</div>
+          <div class="export-card-sub">Standalone web page with full data</div>
+        </div>
+        <div class="export-card" onclick="exportAs('print')">
+          <span class="export-card-icon">🖨️</span>
+          <div class="export-card-title">Print / PDF</div>
+          <div class="export-card-sub">Use browser print to save as PDF</div>
+        </div>
+        <div class="export-card" onclick="exportAs('csv')">
+          <span class="export-card-icon">📊</span>
+          <div class="export-card-title">CSV / Excel</div>
+          <div class="export-card-sub">Tasks and test cases as CSV</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- VIEW TASK MODAL -->
+<div class="modal-overlay" id="view-task-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Task Details</div>
+      <button class="btn-close" onclick="closeModal('view-task-modal')">✕</button>
+    </div>
+    <div class="modal-body" id="view-task-body"></div>
+  </div>
+</div>
+
+<!-- VIEW TC MODAL -->
+<div class="modal-overlay" id="view-tc-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Test Case Details</div>
+      <button class="btn-close" onclick="closeModal('view-tc-modal')">✕</button>
+    </div>
+    <div class="modal-body" id="view-tc-body"></div>
+  </div>
+</div>
+
+<!-- ===================== SCOPE ITEM MODAL ===================== -->
+<div class="modal-overlay" id="scope-item-modal">
+  <div class="modal" style="max-width:520px;">
+    <div class="modal-header">
+      <div class="modal-title" id="scope-item-modal-title">Add Parent Task</div>
+      <button class="btn-close" onclick="closeModal('scope-item-modal')">&#x2715;</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="scope-item-parent-idx">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Task ID</label>
+          <input id="si-id" type="text" placeholder="e.g. SC-001">
+        </div>
+        <div class="form-group">
+          <label>Priority</label>
+          <select id="si-priority">
+            <option>High</option><option selected>Medium</option><option>Low</option>
+          </select>
+        </div>
+        <div class="form-group full">
+          <label>Task Name</label>
+          <input id="si-name" type="text" placeholder="Short descriptive name for this scope item">
+        </div>
+        <div class="form-group full">
+          <label>Description</label>
+          <textarea id="si-desc" style="min-height:80px;" placeholder="What does this item cover? Any delivery details..."></textarea>
+        </div>
+        <div class="form-group">
+          <label>Module / Area</label>
+          <input id="si-module" type="text" placeholder="e.g. Accounts Payable, Integration">
+        </div>
+        <div class="form-group">
+          <label>Assigned To</label>
+          <input id="si-assigned" type="text" placeholder="Team member or team name">
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('scope-item-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveScopeItem()">Save</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- NEW CLIENT MODAL -->
+<div class="modal-overlay" id="client-modal">
+  <div class="modal" style="max-width:520px;">
+    <div class="modal-header">
+      <div class="modal-title">Add Client</div>
+      <button class="btn-close" onclick="closeModal('client-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group full"><label>Client Name</label><input id="new-client-name" type="text" placeholder="e.g. Programmed"></div>
+        <div class="form-group full"><label>Default Service Update Name</label><input id="new-client-update" type="text" placeholder="e.g. Service Update 10.0.48"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('client-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="createClient()">Create Client</button>
+    </div>
+  </div>
+</div>
+
+<!-- NEW SERVICE UPDATE MODAL -->
+<div class="modal-overlay" id="service-update-modal">
+  <div class="modal" style="max-width:560px;">
+    <div class="modal-header">
+      <div class="modal-title">Add Service Update</div>
+      <button class="btn-close" onclick="closeModal('service-update-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group full"><label>Service Update Name / Version</label><input id="new-service-update-name" type="text" placeholder="e.g. Service Update 10.0.49"></div>
+        <div class="form-group full"><label>Environment</label><input id="new-service-update-env" type="text" placeholder="e.g. UAT / Sandbox / Production"></div>
+        <div class="form-group full"><label>Notes</label><textarea id="new-service-update-notes" placeholder="Optional notes for this service update dashboard..."></textarea></div>
+      </div>
+      <p style="font-size:12px;color:var(--text2);margin-top:12px;">This will create a separate blank dashboard for the selected client. Existing service update dashboards remain saved in Platform Update Library.</p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('service-update-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="createServiceUpdate()">Create Dashboard</button>
+    </div>
+  </div>
+</div>
+
+<!-- NOTIFICATION -->
+<div class="notification" id="notification"></div>
+
+<!-- Document readers for Test Case step import -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+<script>
+// =============== STATE ===============
+const STORAGE_KEY = 'serviceUpdateManager.v2';
+const state = {
+  tasks: [],
+  testCases: [],
+  evidence: [],
+  info: {},
+  scope: {}
+};
+let appStore = loadStore();
+let currentClientId = appStore.currentClientId || null;
+let currentPlatformUpdateId = null;
+
+let taskEditIndex = -1;
+let tcEditIndex = -1;
+let tempTcScreenshots = [];
+
+
+// =============== CLIENTS + PLATFORM UPDATE STORAGE ===============
+function loadStore() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+    return saved.clients ? saved : { clients: [], currentClientId: null };
+  } catch (e) {
+    return { clients: [], currentClientId: null };
+  }
+}
+function persistStore() {
+  appStore.currentClientId = currentClientId;
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(appStore));
+}
+function uid(prefix) { return prefix + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2,7); }
+function getCurrentClient() { return appStore.clients.find(c => c.id === currentClientId); }
+function ensureProgrammedClient() {
+  if (!appStore.clients.length) {
+    appStore.clients.push({ id: uid('client'), name: 'Programmed', createdAt: new Date().toISOString(), workspace: blankWorkspace('Programmed', 'Service Update 10.0.48'), platformUpdates: [] });
+    currentClientId = appStore.clients[0].id;
+    persistStore();
+  }
+}
+function blankWorkspace(clientName = '', updateName = '') {
+  return { tasks: [], testCases: [], evidence: [], info: { client: clientName, update: updateName, status: 'Draft' }, scope: {}, inScopeTree: [], scopeLists: { 'out-scope-items': [], 'assump-items': [], 'dep-items': [], 'risk-items': [] }, scopeLinks: [] };
+}
+function cloneWorkspace() {
+  saveInfo(); saveScope();
+  return JSON.parse(JSON.stringify({ ...state, inScopeTree, scopeLists, scopeRefLinks }));
+}
+function applyWorkspace(ws) {
+  ws = ws || blankWorkspace();
+  state.tasks = ws.tasks || []; state.testCases = ws.testCases || []; state.evidence = ws.evidence || [];
+  state.info = ws.info || {}; state.scope = ws.scope || {};
+  inScopeTree.splice(0, inScopeTree.length, ...(ws.inScopeTree || []));
+  Object.keys(scopeLists).forEach(k => { scopeLists[k] = (ws.scopeLists && ws.scopeLists[k]) ? ws.scopeLists[k] : []; });
+  scopeRefLinks.splice(0, scopeRefLinks.length, ...((ws.scopeRefLinks || ws.scopeLinks) || []));
+  hydrateInfoForm(); hydrateScopeForm();
+  renderScopeTree(); ['out-scope-items','assump-items','dep-items','risk-items'].forEach((id) => { const meta = { 'out-scope-items':['out-scope-count','danger'], 'assump-items':['assump-count','accent'], 'dep-items':['dep-count','warning'], 'risk-items':['risk-count','danger'] }[id]; renderScopeList(id, meta[0], meta[1]); });
+  renderScopeLinks(); renderTasks(); renderTestCases(); renderEvidence(); refreshEvidenceLinks(); updateHeader(); updateOverallStatus(); refreshDashboard(); renderPlatformUpdates();
+}
+function hydrateInfoForm() {
+  const i = state.info || {};
+  const map = { 'info-client':'client','info-update':'update','info-env':'env','info-status':'status','info-planned-date':'plannedDate','info-test-start':'testStart','info-test-end':'testEnd','info-prepared-by':'preparedBy','info-notes':'notes' };
+  Object.entries(map).forEach(([id,key]) => { const el = document.getElementById(id); if (el) el.value = i[key] || (id === 'info-status' ? 'Draft' : ''); });
+}
+function hydrateScopeForm() {
+  const s = state.scope || {};
+  [['scope-title','title'],['scope-desc','description'],['scope-assumptions','assumptions'],['scope-dependencies','dependencies'],['scope-risks','risks']].forEach(([id,key]) => { const el = document.getElementById(id); if (el) el.value = s[key] || ''; });
+}
+function showClientLauncher() { saveCurrentClientWorkspace(); document.getElementById('client-launcher').classList.remove('hidden'); renderClientLauncher(); }
+function renderClientLauncher() {
+  const grid = document.getElementById('client-grid'); if (!grid) return;
+  const q = (document.getElementById('client-search')?.value || '').toLowerCase();
+  const clients = appStore.clients.filter(c => c.name.toLowerCase().includes(q));
+  grid.innerHTML = clients.map(c => {
+    const updates = c.platformUpdates || [];
+    const currentName = (c.workspace?.info?.update) || 'Draft service update';
+    const latest = updates[0]?.name || currentName;
+    return `<div class="client-card">
+      <div class="client-card-name">${esc(c.name)}</div>
+      <div class="client-card-meta">${updates.length} service update dashboard(s)</div>
+      <div class="client-card-meta">Current: ${esc(currentName)}</div>
+      <div class="client-card-meta">Latest saved: ${esc(latest)}</div>
+      <div class="client-card-actions" style="flex-wrap:wrap;">
+        <button class="btn btn-primary btn-sm" onclick="selectClient('${c.id}')">Open Current</button>
+        <button class="btn btn-success btn-sm" onclick="openNewServiceUpdateForClient('${c.id}')">＋ Add Service Update</button>
+        <button class="btn btn-secondary btn-sm" onclick="selectClient('${c.id}');switchTab('platform')">Open Library</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteClient('${c.id}')">Delete</button>
+      </div>
+    </div>`;
+  }).join('') || '<div class="empty-state"><span class="empty-state-icon">🏢</span><div class="empty-state-text">No clients yet. Click Add Client.</div></div>';
+}
+function openNewClientModal() {
+  // Show an inline add-client panel first. This avoids popup/modal issues in some browsers.
+  const panel = document.getElementById('client-quick-add');
+  const nameEl = document.getElementById('quick-client-name');
+  const updateEl = document.getElementById('quick-client-update');
+  if (panel) {
+    panel.style.display = panel.style.display === 'none' ? 'block' : 'block';
+    if (nameEl) nameEl.value = '';
+    if (updateEl) updateEl.value = '';
+    setTimeout(() => nameEl && nameEl.focus(), 50);
+    return;
+  }
+  // Fallback to modal if the inline panel is not present.
+  document.getElementById('new-client-name').value='';
+  document.getElementById('new-client-update').value='';
+  document.getElementById('client-modal').classList.add('open');
+  setTimeout(()=>document.getElementById('new-client-name').focus(),50);
+}
+function addClientRecord(name, updateName) {
+  name = String(name || '').trim();
+  updateName = String(updateName || '').trim();
+  if (!name) { notify('Client name is required.', 'error'); return; }
+  const existing = appStore.clients.find(c => c.name.toLowerCase() === name.toLowerCase());
+  if (existing) {
+    currentClientId = existing.id;
+    currentPlatformUpdateId = null;
+    persistStore();
+    document.getElementById('client-launcher').classList.add('hidden');
+    applyWorkspace(existing.workspace || blankWorkspace(existing.name, updateName));
+    notify(existing.name + ' dashboard opened.', 'success');
+    return;
+  }
+  const client = { id: uid('client'), name, createdAt: new Date().toISOString(), workspace: blankWorkspace(name, updateName), platformUpdates: [] };
+  appStore.clients.push(client);
+  currentClientId = client.id;
+  currentPlatformUpdateId = null;
+  persistStore();
+  const launcher = document.getElementById('client-launcher');
+  if (launcher) launcher.classList.add('hidden');
+  const quickPanel = document.getElementById('client-quick-add');
+  if (quickPanel) quickPanel.style.display = 'none';
+  closeModal('client-modal');
+  applyWorkspace(client.workspace);
+  notify('Client dashboard opened.', 'success');
+}
+function createClientFromQuickAdd() {
+  addClientRecord(document.getElementById('quick-client-name')?.value, document.getElementById('quick-client-update')?.value);
+}
+function createClient() {
+  addClientRecord(document.getElementById('new-client-name')?.value, document.getElementById('new-client-update')?.value);
+}
+function selectClient(id) { saveCurrentClientWorkspace(); currentClientId = id; currentPlatformUpdateId = null; persistStore(); const client = getCurrentClient(); document.getElementById('client-launcher').classList.add('hidden'); applyWorkspace(client.workspace || blankWorkspace(client.name)); notify(client.name + ' dashboard opened.', 'success'); }
+function deleteClient(id) { if (!confirm('Delete this client and all saved service updates?')) return; appStore.clients = appStore.clients.filter(c => c.id !== id); if (currentClientId === id) currentClientId = appStore.clients[0]?.id || null; persistStore(); renderClientLauncher(); }
+function saveCurrentClientWorkspace() { const client = getCurrentClient(); if (!client) return; client.workspace = cloneWorkspace(); client.name = state.info.client || client.name; persistStore(); renderClientLauncher(); }
+function openNewServiceUpdateModal() {
+  const client = getCurrentClient();
+  if (!client) { showClientLauncher(); notify('Please select or add a client first.', 'error'); return; }
+  const nameEl = document.getElementById('new-service-update-name');
+  const envEl = document.getElementById('new-service-update-env');
+  const notesEl = document.getElementById('new-service-update-notes');
+  if (nameEl) nameEl.value = '';
+  if (envEl) envEl.value = '';
+  if (notesEl) notesEl.value = '';
+  document.getElementById('service-update-modal').classList.add('open');
+  setTimeout(()=>nameEl && nameEl.focus(),50);
+}
+function openNewServiceUpdateForClient(clientId) {
+  saveCurrentClientWorkspace();
+  currentClientId = clientId;
+  currentPlatformUpdateId = null;
+  persistStore();
+  document.getElementById('client-launcher').classList.add('hidden');
+  openNewServiceUpdateModal();
+}
+function createServiceUpdate() {
+  const client = getCurrentClient();
+  if (!client) { showClientLauncher(); return; }
+  const name = (document.getElementById('new-service-update-name')?.value || '').trim();
+  const env = (document.getElementById('new-service-update-env')?.value || '').trim();
+  const notes = (document.getElementById('new-service-update-notes')?.value || '').trim();
+  if (!name) { notify('Service update name is required.', 'error'); return; }
+  client.platformUpdates = client.platformUpdates || [];
+  const duplicate = client.platformUpdates.find(p => p.name.toLowerCase() === name.toLowerCase());
+  if (duplicate && !confirm('This service update already exists. Open the existing dashboard instead?')) return;
+  if (duplicate) { openPlatformUpdate(duplicate.id); closeModal('service-update-modal'); return; }
+  const ws = blankWorkspace(client.name, name);
+  ws.info.env = env;
+  ws.info.notes = notes;
+  ws.info.status = 'Draft';
+  const folder = { id: uid('pu'), name, savedAt: new Date().toISOString(), workspace: JSON.parse(JSON.stringify(ws)) };
+  client.platformUpdates.unshift(folder);
+  client.workspace = JSON.parse(JSON.stringify(ws));
+  currentPlatformUpdateId = folder.id;
+  persistStore();
+  closeModal('service-update-modal');
+  document.getElementById('client-launcher').classList.add('hidden');
+  applyWorkspace(client.workspace);
+  switchTab('dashboard');
+  notify(name + ' dashboard created.', 'success');
+}
+function savePlatformUpdate() {
+  const client = getCurrentClient(); if (!client) { showClientLauncher(); return; }
+  const ws = cloneWorkspace();
+  const name = ws.info.update || prompt('Enter service update name') || ('Service Update ' + new Date().toLocaleDateString());
+  ws.info.update = name; state.info.update = name; document.getElementById('info-update').value = name; updateHeader();
+  const existingIndex = (client.platformUpdates || []).findIndex(p => p.id === currentPlatformUpdateId || p.name === name);
+  const folder = { id: existingIndex >= 0 ? client.platformUpdates[existingIndex].id : uid('pu'), name, savedAt: new Date().toISOString(), workspace: ws };
+  client.platformUpdates = client.platformUpdates || [];
+  if (existingIndex >= 0) client.platformUpdates[existingIndex] = folder; else client.platformUpdates.unshift(folder);
+  currentPlatformUpdateId = folder.id; client.workspace = ws; persistStore(); renderPlatformUpdates(); notify('Platform update folder saved.', 'success');
+}
+function renderPlatformUpdates() {
+  const client = getCurrentClient();
+  const label = document.getElementById('platform-client-label'); if (label) label.textContent = 'Client: ' + (client?.name || '—');
+  const badge = document.getElementById('tab-pu-count'); if (badge) badge.textContent = client ? (client.platformUpdates || []).length : 0;
+  const list = document.getElementById('platform-updates-list'); if (!list) return;
+  const items = client?.platformUpdates || [];
+  list.innerHTML = items.map(p => { const ws = p.workspace || {}; const tasks=(ws.tasks||[]).length, tcs=(ws.testCases||[]).length, ev=(ws.evidence||[]).length; return `<div class="platform-update-card"><div><div class="platform-update-title">📁 ${esc(p.name)}</div><div class="platform-update-meta"><span>Saved: ${new Date(p.savedAt).toLocaleString()}</span><span>${tasks} tasks</span><span>${tcs} tests</span><span>${ev} evidence files</span></div></div><div class="platform-update-actions"><button class="btn btn-primary btn-sm" onclick="openPlatformUpdate('${p.id}')">Open Folder</button><button class="btn btn-secondary btn-sm" onclick="exportPlatformUpdate('${p.id}')">Export</button><button class="btn btn-danger btn-sm" onclick="deletePlatformUpdate('${p.id}')">Delete</button></div></div>`; }).join('') || '<div class="empty-state"><span class="empty-state-icon">🗂</span><div class="empty-state-text">No saved platform updates yet. Complete testing, then click “Save Current Service Update”.</div></div>';
+}
+function openPlatformUpdate(id) { const client = getCurrentClient(); const folder = (client?.platformUpdates || []).find(p => p.id === id); if (!folder) return; currentPlatformUpdateId = id; client.workspace = JSON.parse(JSON.stringify(folder.workspace)); persistStore(); applyWorkspace(client.workspace); switchTab('dashboard'); notify('Service update folder opened.', 'success'); }
+function deletePlatformUpdate(id) { const client = getCurrentClient(); if (!client || !confirm('Delete this saved service update folder?')) return; client.platformUpdates = (client.platformUpdates || []).filter(p => p.id !== id); if (currentPlatformUpdateId === id) currentPlatformUpdateId = null; persistStore(); renderPlatformUpdates(); notify('Platform update folder deleted.', 'success'); }
+function exportPlatformUpdate(id) { const client = getCurrentClient(); const folder = (client?.platformUpdates || []).find(p => p.id === id); if (!folder) return; const old = cloneWorkspace(); applyWorkspace(folder.workspace); exportAs('html'); applyWorkspace(old); }
+
+// =============== TABS ===============
+function switchTab(tab) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  const section = document.getElementById('section-' + tab);
+  if (!section) return;
+  section.classList.add('active');
+  const tabs = document.querySelectorAll('.nav-tab');
+  const tabMap = { dashboard: 0, info: 1, scope: 2, tasks: 3, testcases: 4, evidence: 5, platform: 6 };
+  if (tabs[tabMap[tab]]) tabs[tabMap[tab]].classList.add('active');
+  if (tab === 'dashboard') refreshDashboard();
+  if (tab === 'evidence') refreshEvidenceLinks();
+  if (tab === 'platform') renderPlatformUpdates();
+}
+
+// =============== HEADER ===============
+function updateHeader() {
+  const c = document.getElementById('info-client').value || '—';
+  const u = document.getElementById('info-update').value || '—';
+  document.getElementById('header-client-name').textContent = c;
+  document.getElementById('header-update-name').textContent = u;
+}
+
+function updateOverallStatus() {
+  const s = document.getElementById('info-status').value;
+  const badge = document.getElementById('overall-status-badge');
+  badge.className = 'badge';
+  const map = { Draft: 'badge-draft', 'In Progress': 'badge-in-progress', 'Under Review': 'badge-pending', Approved: 'badge-approved', Deployed: 'badge-passed', 'On Hold': 'badge-blocked' };
+  badge.classList.add(map[s] || 'badge-draft');
+  badge.textContent = s;
+}
+
+// =============== SAVE INFO ===============
+function saveInfo() {
+  state.info = {
+    client: document.getElementById('info-client').value,
+    update: document.getElementById('info-update').value,
+    env: document.getElementById('info-env').value,
+    status: document.getElementById('info-status').value,
+    plannedDate: document.getElementById('info-planned-date').value,
+    testStart: document.getElementById('info-test-start').value,
+    testEnd: document.getElementById('info-test-end').value,
+    preparedBy: document.getElementById('info-prepared-by').value,
+    notes: document.getElementById('info-notes').value
+  };
+  updateHeader();
+  updateOverallStatus();
+  notify('Service info saved.', 'success');
+}
+
+// =============== SCOPE ===============
+function addTag(e, wrapId, inputId) {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    const input = document.getElementById(inputId);
+    const val = input.value.trim();
+    if (!val) return;
+    const wrap = document.getElementById(wrapId);
+    const tag = document.createElement('span');
+    tag.className = 'tag';
+    tag.innerHTML = val + '<span class="tag-remove" onclick="this.parentElement.remove()">×</span>';
+    wrap.insertBefore(tag, input);
+    input.value = '';
+  }
+}
+
+// ---- In Scope tree (parent / child) ----
+// Each parent: { id, name, desc, module, assigned, priority, children: [{id,name,desc,module,assigned,priority}], collapsed }
+const inScopeTree = [];
+let scopeEditMode = null; // null | { type:'parent', idx } | { type:'child', parentIdx, childIdx }
+let inScopeParentCounter = 0;
+let inScopeChildCounters = {};
+
+function openScopeItemModal(parentIdx) {
+  // parentIdx === -1 means adding a parent; >= 0 means adding a child to that parent; 'ep:N' = edit parent; 'ec:P:C' = edit child
+  scopeEditMode = parentIdx;
+  const modal = document.getElementById('scope-item-modal');
+  const title = document.getElementById('scope-item-modal-title');
+
+  // clear
+  ['si-id','si-name','si-desc','si-module','si-assigned'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('si-priority').value = 'Medium';
+
+  if (parentIdx === -1) {
+    title.textContent = 'Add Parent Task';
+    inScopeParentCounter++;
+    document.getElementById('si-id').value = 'SC-' + String(inScopeParentCounter).padStart(3,'0');
+  } else if (typeof parentIdx === 'number' && parentIdx >= 0) {
+    const parent = inScopeTree[parentIdx];
+    title.textContent = 'Add Child Task to: ' + (parent.name || parent.id);
+    if (!inScopeChildCounters[parentIdx]) inScopeChildCounters[parentIdx] = 0;
+    inScopeChildCounters[parentIdx]++;
+    document.getElementById('si-id').value = parent.id + '.' + inScopeChildCounters[parentIdx];
+  } else if (typeof parentIdx === 'string' && parentIdx.startsWith('ep:')) {
+    const idx = parseInt(parentIdx.slice(3));
+    const p = inScopeTree[idx];
+    title.textContent = 'Edit Parent Task';
+    document.getElementById('si-id').value = p.id;
+    document.getElementById('si-name').value = p.name;
+    document.getElementById('si-desc').value = p.desc || '';
+    document.getElementById('si-module').value = p.module || '';
+    document.getElementById('si-assigned').value = p.assigned || '';
+    document.getElementById('si-priority').value = p.priority || 'Medium';
+  } else if (typeof parentIdx === 'string' && parentIdx.startsWith('ec:')) {
+    const parts = parentIdx.split(':');
+    const pi = parseInt(parts[1]), ci = parseInt(parts[2]);
+    const ch = inScopeTree[pi].children[ci];
+    title.textContent = 'Edit Child Task';
+    document.getElementById('si-id').value = ch.id;
+    document.getElementById('si-name').value = ch.name;
+    document.getElementById('si-desc').value = ch.desc || '';
+    document.getElementById('si-module').value = ch.module || '';
+    document.getElementById('si-assigned').value = ch.assigned || '';
+    document.getElementById('si-priority').value = ch.priority || 'Medium';
+  }
+
+  document.getElementById('scope-item-parent-idx').value = String(parentIdx);
+  modal.classList.add('open');
+}
+
+function saveScopeItem() {
+  const name = document.getElementById('si-name').value.trim();
+  if (!name) { notify('Task name is required.', 'error'); return; }
+
+  const item = {
+    id: document.getElementById('si-id').value.trim(),
+    name,
+    desc: document.getElementById('si-desc').value.trim(),
+    module: document.getElementById('si-module').value.trim(),
+    assigned: document.getElementById('si-assigned').value.trim(),
+    priority: document.getElementById('si-priority').value
+  };
+
+  const modeRaw = document.getElementById('scope-item-parent-idx').value;
+
+  if (modeRaw === '-1') {
+    item.children = [];
+    item.collapsed = false;
+    inScopeTree.push(item);
+  } else if (/^\d+$/.test(modeRaw)) {
+    const pi = parseInt(modeRaw);
+    inScopeTree[pi].children.push(item);
+  } else if (modeRaw.startsWith('ep:')) {
+    const idx = parseInt(modeRaw.slice(3));
+    const existing = inScopeTree[idx];
+    inScopeTree[idx] = { ...existing, ...item };
+  } else if (modeRaw.startsWith('ec:')) {
+    const parts = modeRaw.split(':');
+    const pi = parseInt(parts[1]), ci = parseInt(parts[2]);
+    inScopeTree[pi].children[ci] = { ...inScopeTree[pi].children[ci], ...item };
+  }
+
+  closeModal('scope-item-modal');
+  renderScopeTree();
+  notify('Scope item saved.', 'success');
+}
+
+function deleteScopeParent(idx) {
+  if (!confirm('Delete this parent task and all its children?')) return;
+  inScopeTree.splice(idx, 1);
+  renderScopeTree();
+  notify('Parent task removed.', 'success');
+}
+
+function deleteScopeChild(pi, ci) {
+  inScopeTree[pi].children.splice(ci, 1);
+  renderScopeTree();
+  notify('Child task removed.', 'success');
+}
+
+function toggleScopeParent(idx) {
+  inScopeTree[idx].collapsed = !inScopeTree[idx].collapsed;
+  renderScopeTree();
+}
+
+function addQuickChild(pi, inputEl) {
+  const val = inputEl.value.trim();
+  if (!val) return;
+  if (!inScopeChildCounters[pi]) inScopeChildCounters[pi] = 0;
+  inScopeChildCounters[pi]++;
+  const parent = inScopeTree[pi];
+  inScopeTree[pi].children.push({
+    id: parent.id + '.' + inScopeChildCounters[pi],
+    name: val,
+    desc: '', module: '', assigned: '', priority: 'Medium'
+  });
+  inputEl.value = '';
+  renderScopeTree();
+}
+
+function renderScopeTree() {
+  const container = document.getElementById('in-scope-tree');
+  const totalParents = inScopeTree.length;
+  const totalChildren = inScopeTree.reduce((s, p) => s + p.children.length, 0);
+  document.getElementById('in-scope-count').textContent =
+    totalParents + ' parent' + (totalParents !== 1 ? 's' : '') + ' \u2022 ' + totalChildren + ' child' + (totalChildren !== 1 ? 'ren' : '');
+
+  if (totalParents === 0) {
+    container.innerHTML = '<div class="scope-empty-hint">No scope items yet. Click "Add Parent Task" to begin building the hierarchy.</div>';
+    return;
+  }
+
+  container.innerHTML = inScopeTree.map((parent, pi) => {
+    const prioColor = { High: 'var(--danger)', Medium: 'var(--warning)', Low: 'var(--success)' }[parent.priority] || 'var(--text2)';
+    const childCount = parent.children.length;
+    const collapsed = parent.collapsed;
+
+    const childrenHtml = parent.children.map((ch, ci) => `
+      <div class="scope-child-row">
+        <div class="scope-child-connector"></div>
+        <div class="scope-child-body">
+          <div class="scope-child-top">
+            <span class="scope-child-id">${esc(ch.id)}</span>
+            <span class="prio-dot ${ch.priority}" title="${esc(ch.priority)} priority"></span>
+            <span class="scope-child-name">${esc(ch.name)}</span>
+            ${ch.module ? `<span class="badge badge-not-started" style="font-size:9px;padding:2px 6px;">${esc(ch.module)}</span>` : ''}
+            ${ch.assigned ? `<span style="font-size:10px;color:var(--text2);">&#x1f464; ${esc(ch.assigned)}</span>` : ''}
+          </div>
+          ${ch.desc ? `<div class="scope-child-desc">${esc(ch.desc)}</div>` : ''}
+        </div>
+        <div class="scope-child-actions">
+          <button class="btn btn-secondary btn-xs" onclick="openScopeItemModal('ec:${pi}:${ci}')" title="Edit">&#x270f;</button>
+          <button class="btn btn-danger btn-xs" onclick="deleteScopeChild(${pi},${ci})" title="Delete">&#x2715;</button>
+        </div>
+      </div>
+    `).join('');
+
+    return `
+      <div class="scope-parent-block">
+        <div class="scope-parent-row">
+          <span class="scope-parent-toggle ${collapsed ? '' : 'open'}" onclick="toggleScopeParent(${pi})" title="${collapsed ? 'Expand' : 'Collapse'}">&#x25B6;</span>
+          <div class="scope-parent-body">
+            <div class="scope-parent-top">
+              <span class="scope-parent-id">${esc(parent.id)}</span>
+              <span class="prio-dot ${parent.priority}" style="width:8px;height:8px;" title="${esc(parent.priority)} priority"></span>
+              <span class="scope-parent-name">${esc(parent.name)}</span>
+              ${childCount > 0 ? `<span class="badge badge-in-progress" style="font-size:9px;padding:2px 7px;">${childCount} child${childCount !== 1 ? 'ren' : ''}</span>` : ''}
+            </div>
+            <div class="scope-parent-meta">
+              ${parent.module ? `<span>&#x1f4e6; ${esc(parent.module)}</span>` : ''}
+              ${parent.assigned ? `<span>&#x1f464; ${esc(parent.assigned)}</span>` : ''}
+              ${parent.desc ? `<span style="color:var(--text3);max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(parent.desc)}</span>` : ''}
+            </div>
+          </div>
+          <div class="scope-parent-actions">
+            <button class="btn btn-sm" style="background:rgba(0,212,170,0.1);color:var(--success);border:1px solid rgba(0,212,170,0.2);font-size:10px;" onclick="openScopeItemModal(${pi})">+ Child</button>
+            <button class="btn btn-sm" style="background:rgba(79,142,247,0.1);color:var(--accent);border:1px solid rgba(79,142,247,0.2);font-size:10px;" onclick="pushScopeParentToTasks(${pi})" title="Push this parent and all its children to Tasks">&#x2192; Push to Tasks</button>
+            <button class="btn btn-secondary btn-xs" onclick="openScopeItemModal('ep:${pi}')" title="Edit">&#x270f;</button>
+            <button class="btn btn-danger btn-xs" onclick="deleteScopeParent(${pi})" title="Delete">&#x2715;</button>
+          </div>
+        </div>
+        <div class="scope-children-list ${collapsed ? 'hidden' : ''}">
+          ${childrenHtml}
+          <div class="scope-add-child-row">
+            <span style="font-size:12px;color:var(--text3);">&#x21B3;</span>
+            <input class="scope-add-child-input" placeholder="Quick-add child task name, press Enter..."
+                   onkeydown="if(event.key==='Enter'){addQuickChild(${pi},this);}">
+            <button class="btn btn-secondary btn-xs" onclick="addQuickChild(${pi},this.previousElementSibling)">Add</button>
+          </div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+// ---- Other scope lists (out-of-scope, assumptions, dependencies, risks) ----
+const scopeLists = { 'out-scope-items': [], 'assump-items': [], 'dep-items': [], 'risk-items': [] };
+
+function addScopeItem(e, inputId, listId, countId, colorClass) {
+  if (e.key !== 'Enter') return;
+  e.preventDefault();
+  _doAddScopeItem(inputId, listId, countId, colorClass);
+}
+
+function addScopeItemBtn(inputId, listId, countId, colorClass) {
+  _doAddScopeItem(inputId, listId, countId, colorClass);
+}
+
+function _doAddScopeItem(inputId, listId, countId, colorClass) {
+  const input = document.getElementById(inputId);
+  const val = input.value.trim();
+  if (!val) return;
+  if (!scopeLists[listId]) scopeLists[listId] = [];
+  scopeLists[listId].push(val);
+  input.value = '';
+  renderScopeList(listId, countId, colorClass);
+}
+
+function renderScopeList(listId, countId, colorClass) {
+  const container = document.getElementById(listId);
+  if (!container) return;
+  const items = scopeLists[listId] || [];
+  const countEl = document.getElementById(countId);
+  if (countEl) countEl.textContent = items.length + ' items';
+  if (items.length === 0) {
+    container.innerHTML = '<div class="scope-empty-hint">No items added yet.</div>';
+    return;
+  }
+  container.innerHTML = items.map((item, i) => `
+    <div class="scope-item ${colorClass}">
+      <span class="scope-item-num">${String(i+1).padStart(2,'0')}</span>
+      <span class="scope-item-text">${esc(item)}</span>
+      <span class="scope-item-del" onclick="deleteScopeItem('${listId}','${countId}','${colorClass}',${i})">&#x2715;</span>
+    </div>
+  `).join('');
+}
+
+function deleteScopeItem(listId, countId, colorClass, idx) {
+  scopeLists[listId].splice(idx, 1);
+  renderScopeList(listId, countId, colorClass);
+}
+
+// Scope file upload
+let scopeFileObj = null;
+document.getElementById('scope-file').addEventListener('change', function() {
+  if (this.files[0]) setScopeFile(this.files[0]);
+});
+
+function setScopeFile(file) {
+  scopeFileObj = file;
+  const pill = document.getElementById('scope-file-pill');
+  const icons = { pdf: '&#x1F4D5;', docx: '&#x1F4D8;', doc: '&#x1F4D8;', xlsx: '&#x1F4D7;', xls: '&#x1F4D7;' };
+  const ext = file.name.split('.').pop().toLowerCase();
+  document.getElementById('scope-file-icon').textContent = icons[ext] || '&#x1F4C4;';
+  document.getElementById('scope-file-name-text').textContent = file.name;
+  pill.style.display = 'block';
+}
+
+function clearScopeFile(e) {
+  e.stopPropagation();
+  scopeFileObj = null;
+  document.getElementById('scope-file').value = '';
+  document.getElementById('scope-file-pill').style.display = 'none';
+}
+
+function handleScopeDragOver(e) { e.preventDefault(); document.getElementById('scope-drop-zone').classList.add('drag-over'); }
+function handleScopeDragLeave() { document.getElementById('scope-drop-zone').classList.remove('drag-over'); }
+function handleScopeDrop(e) {
+  e.preventDefault();
+  document.getElementById('scope-drop-zone').classList.remove('drag-over');
+  if (e.dataTransfer.files[0]) setScopeFile(e.dataTransfer.files[0]);
+}
+
+// Reference links
+const scopeRefLinks = [];
+function addScopeLink() {
+  const input = document.getElementById('scope-ref-link');
+  const val = input.value.trim();
+  if (!val) return;
+  scopeRefLinks.push(val);
+  input.value = '';
+  renderScopeLinks();
+}
+function renderScopeLinks() {
+  const list = document.getElementById('scope-links-list');
+  list.innerHTML = scopeRefLinks.map((link, i) => `
+    <div class="scope-ref-link-item">
+      <span>&#x1F517;</span>
+      <span title="${esc(link)}">${esc(link)}</span>
+      <span class="scope-item-del" onclick="scopeRefLinks.splice(${i},1);renderScopeLinks()">&#x2715;</span>
+    </div>
+  `).join('');
+}
+
+function saveScope() {
+  state.scope = {
+    title: document.getElementById('scope-title').value,
+    description: document.getElementById('scope-desc').value,
+    included: inScopeTree,
+    outOfScope: scopeLists['out-scope-items'] || [],
+    assumptions: document.getElementById('scope-assumptions').value,
+    dependencies: document.getElementById('scope-dependencies').value,
+    risks: document.getElementById('scope-risks').value,
+    assumptionItems: scopeLists['assump-items'] || [],
+    dependencyItems: scopeLists['dep-items'] || [],
+    riskItems: scopeLists['risk-items'] || [],
+    file: scopeFileObj ? scopeFileObj.name : null,
+    links: [...scopeRefLinks]
+  };
+  notify('Scope saved.', 'success');
+}
+
+// =============== TASKS ===============
+let taskViewMode = 'grouped'; // 'grouped' | 'flat'
+let taskGroupCollapsed = {}; // groupKey -> bool
+
+function setTaskView(mode) {
+  taskViewMode = mode;
+  document.getElementById('tasks-grouped-view').style.display = mode === 'grouped' ? 'block' : 'none';
+  document.getElementById('tasks-flat-view').style.display = mode === 'flat' ? 'block' : 'none';
+  document.getElementById('view-grouped-btn').classList.toggle('active-view-btn', mode === 'grouped');
+  document.getElementById('view-flat-btn').classList.toggle('active-view-btn', mode === 'flat');
+  renderTasks();
+}
+
+// Populate scope-link dropdown in task modal
+function refreshTaskScopeLinks() {
+  const sel = document.getElementById('t-scope-link');
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">— No scope link (independent) —</option>';
+  inScopeTree.forEach(parent => {
+    const opt = document.createElement('option');
+    opt.value = parent.id;
+    opt.textContent = parent.id + ' — ' + parent.name;
+    sel.appendChild(opt);
+    parent.children.forEach(ch => {
+      const copt = document.createElement('option');
+      copt.value = ch.id;
+      copt.textContent = '\u00a0\u00a0\u21B3 ' + ch.id + ' — ' + ch.name;
+      sel.appendChild(copt);
+    });
+  });
+  sel.value = cur;
+}
+
+// Sync all scope parents + children into state.tasks (non-destructive — only adds missing ones)
+function syncFromScope() {
+  if (!inScopeTree.length) {
+    notify('No scope items defined. Go to the Scope tab and add parent tasks first.', 'error');
+    return;
+  }
+  let added = 0;
+  inScopeTree.forEach(parent => {
+    const existing = state.tasks.find(t => t.scopeRef === parent.id && t.isScopeItem);
+    if (!existing) {
+      state.tasks.push({
+        id: parent.id,
+        name: parent.name,
+        module: parent.module || '',
+        priority: parent.priority || 'Medium',
+        assigned: parent.assigned || '',
+        status: 'Not Started',
+        desc: parent.desc || '',
+        expected: '', actual: '', comments: '',
+        scopeRef: parent.id,
+        isScopeItem: true,
+        isParent: true
+      });
+      added++;
+    }
+    parent.children.forEach(ch => {
+      const cExisting = state.tasks.find(t => t.scopeRef === ch.id && t.isScopeItem);
+      if (!cExisting) {
+        state.tasks.push({
+          id: ch.id,
+          name: ch.name,
+          module: ch.module || parent.module || '',
+          priority: ch.priority || parent.priority || 'Medium',
+          assigned: ch.assigned || parent.assigned || '',
+          status: 'Not Started',
+          desc: ch.desc || '',
+          expected: '', actual: '', comments: '',
+          scopeRef: ch.id,
+          scopeParentRef: parent.id,
+          isScopeItem: true,
+          isParent: false
+        });
+        added++;
+      }
+    });
+  });
+  if (added === 0) {
+    notify('All scope items are already in the task list.', 'success');
+  } else {
+    notify(added + ' task' + (added !== 1 ? 's' : '') + ' imported from scope.', 'success');
+  }
+  showSyncBanner();
+  renderTasks();
+  refreshDashboard();
+}
+
+// Push a single scope parent (and its children) to tasks
+function pushScopeParentToTasks(pi) {
+  const parent = inScopeTree[pi];
+  let added = 0;
+  const existing = state.tasks.find(t => t.scopeRef === parent.id && t.isScopeItem);
+  if (!existing) {
+    state.tasks.push({
+      id: parent.id, name: parent.name,
+      module: parent.module || '', priority: parent.priority || 'Medium',
+      assigned: parent.assigned || '', status: 'Not Started',
+      desc: parent.desc || '', expected: '', actual: '', comments: '',
+      scopeRef: parent.id, isScopeItem: true, isParent: true
+    });
+    added++;
+  }
+  parent.children.forEach(ch => {
+    const cEx = state.tasks.find(t => t.scopeRef === ch.id && t.isScopeItem);
+    if (!cEx) {
+      state.tasks.push({
+        id: ch.id, name: ch.name,
+        module: ch.module || parent.module || '', priority: ch.priority || parent.priority || 'Medium',
+        assigned: ch.assigned || parent.assigned || '', status: 'Not Started',
+        desc: ch.desc || '', expected: '', actual: '', comments: '',
+        scopeRef: ch.id, scopeParentRef: parent.id, isScopeItem: true, isParent: false
+      });
+      added++;
+    }
+  });
+  if (added === 0) {
+    notify('"' + parent.name + '" and its children are already in Tasks.', 'success');
+  } else {
+    notify(added + ' item' + (added !== 1 ? 's' : '') + ' from "' + parent.name + '" pushed to Tasks.', 'success');
+  }
+  showSyncBanner();
+  renderTasks();
+  refreshDashboard();
+}
+
+function showSyncBanner() {
+  const b = document.getElementById('sync-banner');
+  b.style.display = 'flex';
+  const total = inScopeTree.reduce((s,p) => s + 1 + p.children.length, 0);
+  const linked = state.tasks.filter(t => t.isScopeItem).length;
+  document.getElementById('sync-banner-text').textContent =
+    linked + ' of ' + total + ' scope items linked to tasks. Independent tasks can still be added freely.';
+}
+
+function openTaskModal(editIdx = -1, prefill = null) {
+  taskEditIndex = editIdx;
+  refreshTaskScopeLinks();
+  const title = document.getElementById('task-modal-title');
+  const originBanner = document.getElementById('task-scope-origin-banner');
+  originBanner.style.display = 'none';
+
+  if (editIdx >= 0) {
+    title.textContent = 'Edit Task';
+    const t = state.tasks[editIdx];
+    document.getElementById('t-id').value = t.id;
+    document.getElementById('t-name').value = t.name;
+    document.getElementById('t-module').value = t.module;
+    document.getElementById('t-priority').value = t.priority;
+    document.getElementById('t-assigned').value = t.assigned;
+    document.getElementById('t-status').value = t.status;
+    document.getElementById('t-desc').value = t.desc;
+    document.getElementById('t-expected').value = t.expected;
+    document.getElementById('t-actual').value = t.actual;
+    document.getElementById('t-comments').value = t.comments;
+    document.getElementById('t-scope-link').value = t.scopeRef || '';
+    if (t.isScopeItem) {
+      originBanner.style.display = 'flex';
+      document.getElementById('task-scope-origin-text').textContent = 'Linked to scope item: ' + t.scopeRef;
+    }
+  } else {
+    title.textContent = 'Add Task';
+    const nextId = 'TSK-' + String(state.tasks.filter(t => !t.isScopeItem).length + 1).padStart(3, '0');
+    document.getElementById('t-id').value = prefill ? prefill.id || nextId : nextId;
+    document.getElementById('t-name').value = prefill ? prefill.name || '' : '';
+    document.getElementById('t-module').value = prefill ? prefill.module || '' : '';
+    document.getElementById('t-assigned').value = prefill ? prefill.assigned || '' : '';
+    document.getElementById('t-priority').value = prefill ? prefill.priority || 'Medium' : 'Medium';
+    document.getElementById('t-scope-link').value = prefill ? prefill.scopeRef || '' : '';
+    ['t-desc', 't-expected', 't-actual', 't-comments'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('t-status').value = 'Not Started';
+  }
+  document.getElementById('task-modal').classList.add('open');
+}
+
+// Quick-add a task row inside a group
+function quickAddTaskToGroup(groupKey, inputEl) {
+  const val = inputEl.value.trim();
+  if (!val) return;
+  const nextId = 'TSK-' + String(state.tasks.filter(t => !t.isScopeItem).length + 1).padStart(3, '0');
+  state.tasks.push({
+    id: nextId,
+    name: val,
+    module: '', priority: 'Medium', assigned: '',
+    status: 'Not Started',
+    desc: '', expected: '', actual: '', comments: '',
+    scopeRef: groupKey === '__independent__' ? '' : groupKey,
+    scopeParentRef: groupKey === '__independent__' ? '' : groupKey,
+    isScopeItem: false,
+    isParent: false
+  });
+  inputEl.value = '';
+  renderTasks();
+  refreshDashboard();
+  notify('Task added.', 'success');
+}
+
+function saveTask() {
+  const task = {
+    id: document.getElementById('t-id').value || ('TSK-' + String(state.tasks.length + 1).padStart(3, '0')),
+    name: document.getElementById('t-name').value,
+    module: document.getElementById('t-module').value,
+    priority: document.getElementById('t-priority').value,
+    assigned: document.getElementById('t-assigned').value,
+    status: document.getElementById('t-status').value,
+    desc: document.getElementById('t-desc').value,
+    expected: document.getElementById('t-expected').value,
+    actual: document.getElementById('t-actual').value,
+    comments: document.getElementById('t-comments').value,
+    scopeRef: document.getElementById('t-scope-link').value,
+    isScopeItem: taskEditIndex >= 0 ? (state.tasks[taskEditIndex].isScopeItem || false) : false,
+    isParent: taskEditIndex >= 0 ? (state.tasks[taskEditIndex].isParent || false) : false
+  };
+  if (!task.name) { notify('Task name is required.', 'error'); return; }
+
+  if (taskEditIndex >= 0) {
+    state.tasks[taskEditIndex] = task;
+    notify('Task updated.', 'success');
+  } else {
+    state.tasks.push(task);
+    notify('Task added.', 'success');
+  }
+  closeModal('task-modal');
+  renderTasks();
+  refreshDashboard();
+}
+
+function renderTasks() {
+  document.getElementById('tab-tasks-count').textContent = state.tasks.length;
+
+  if (taskViewMode === 'flat') {
+    renderTasksFlat();
+  } else {
+    renderTasksGrouped();
+  }
+  refreshTcTaskLinks();
+  refreshEvidenceLinks();
+}
+
+function renderTasksFlat() {
+  const tbody = document.getElementById('tasks-tbody');
+  if (!state.tasks.length) {
+    tbody.innerHTML = '<tr><td colspan="8"><div class="empty-state"><span class="empty-state-icon">&#x1F4CB;</span><div class="empty-state-text">No tasks yet.</div></div></td></tr>';
+    return;
+  }
+  tbody.innerHTML = state.tasks.map((t, i) => `
+    <tr>
+      <td class="mono">${esc(t.id)}</td>
+      <td style="font-weight:500">
+        ${t.isScopeItem ? '<span class="task-row-scope-tag">SCOPE</span> ' : ''}
+        ${esc(t.name)}
+      </td>
+      <td class="mono" style="font-size:11px;">${t.scopeRef ? '<span style="color:var(--accent)">' + esc(t.scopeRef) + '</span>' : '<span style="color:var(--text3)">—</span>'}</td>
+      <td class="mono">${esc(t.module)}</td>
+      <td>${priorityBadge(t.priority)}</td>
+      <td>${esc(t.assigned)}</td>
+      <td>${statusBadge(t.status)}</td>
+      <td><div class="td-actions">
+        <button class="btn btn-secondary btn-xs" onclick="viewTask(${i})" title="View">&#x1F441;</button>
+        <button class="btn btn-secondary btn-xs" onclick="openTaskModal(${i})" title="Edit">&#x270F;</button>
+        <button class="btn btn-danger btn-xs" onclick="deleteTask(${i})" title="Delete">&#x2715;</button>
+      </div></td>
+    </tr>
+  `).join('');
+}
+
+function renderTasksGrouped() {
+  const container = document.getElementById('tasks-group-container');
+  if (!state.tasks.length) {
+    container.innerHTML = '<div class="empty-state" style="padding:40px;"><span class="empty-state-icon">&#x1F4CB;</span><div class="empty-state-text">No tasks yet. Click "Sync from Scope" to import scope items, or "Add Task" to create one manually.</div></div>';
+    return;
+  }
+
+  // Build groups: one per scope parent, plus __independent__
+  const groups = {}; // parentId -> { label, scopeId, tasks[], children_groups: {} }
+
+  // Seed groups from scope tree
+  inScopeTree.forEach(parent => {
+    groups[parent.id] = { label: parent.name, scopeId: parent.id, priority: parent.priority, tasks: [], childGroups: {} };
+    parent.children.forEach(ch => {
+      groups[parent.id].childGroups[ch.id] = { label: ch.name, scopeId: ch.id, priority: ch.priority, tasks: [] };
+    });
+  });
+  groups['__independent__'] = { label: 'Independent Tasks', scopeId: null, tasks: [], childGroups: {} };
+
+  // Place tasks into groups
+  state.tasks.forEach((t, idx) => {
+    if (!t.scopeRef) {
+      groups['__independent__'].tasks.push({ t, idx });
+      return;
+    }
+    // Try child group first
+    let placed = false;
+    for (const pid in groups) {
+      if (pid === '__independent__') continue;
+      const cg = groups[pid].childGroups[t.scopeRef];
+      if (cg) { cg.tasks.push({ t, idx }); placed = true; break; }
+    }
+    if (!placed) {
+      if (groups[t.scopeRef]) {
+        groups[t.scopeRef].tasks.push({ t, idx });
+      } else {
+        // Scope ref points to a group that no longer exists — put in independent
+        groups['__independent__'].tasks.push({ t, idx });
+      }
+    }
+  });
+
+  // Build HTML
+  let html = '';
+
+  Object.entries(groups).forEach(([gKey, group]) => {
+    const isIndependent = gKey === '__independent__';
+    const allTasks = [
+      ...group.tasks,
+      ...Object.values(group.childGroups).flatMap(cg => cg.tasks)
+    ];
+    if (isIndependent && allTasks.length === 0) {
+      // show empty independent group only as add-row
+    }
+    const total = allTasks.length;
+    const passed = allTasks.filter(({ t }) => t.status === 'Passed' || t.status === 'Completed').length;
+    const failed = allTasks.filter(({ t }) => t.status === 'Failed').length;
+    const blocked = allTasks.filter(({ t }) => t.status === 'Blocked').length;
+    const collapsed = taskGroupCollapsed[gKey] || false;
+    const accentColor = isIndependent ? 'var(--text2)' : 'var(--success)';
+    const borderColor = isIndependent ? 'var(--border2)' : 'rgba(0,212,170,0.4)';
+
+    html += `<div class="task-group" style="border-top:2px solid ${borderColor};">
+      <div class="task-group-header" onclick="toggleTaskGroup('${gKey}')">
+        <span class="task-group-toggle ${collapsed ? '' : 'open'}">&#x25B6;</span>
+        <div class="task-group-title">
+          ${!isIndependent ? `<span class="task-group-scope-id">${esc(group.scopeId)}</span>` : '<span style="font-size:14px;">&#x1F4CB;</span>'}
+          ${esc(group.label)}
+          ${!isIndependent ? `<span class="badge badge-not-started" style="font-size:9px;padding:2px 7px;">SCOPE</span>` : ''}
+        </div>
+        <div class="task-group-meta">
+          <span style="font-family:var(--mono);font-size:11px;">${total} task${total !== 1 ? 's' : ''}</span>
+          ${passed > 0 ? `<span style="color:var(--success);">&#x2713; ${passed}</span>` : ''}
+          ${failed > 0 ? `<span style="color:var(--danger);">&#x2715; ${failed}</span>` : ''}
+          ${blocked > 0 ? `<span style="color:var(--warning);">&#x26A0; ${blocked}</span>` : ''}
+          ${!isIndependent ? `<button class="btn btn-secondary btn-xs" style="margin-left:4px;" onclick="event.stopPropagation();openTaskModal(-1,{scopeRef:'${esc(gKey)}',module:'${esc(group.label)}'})">+ Add Task</button>` : ''}
+        </div>
+      </div>
+      <div class="task-group-body ${collapsed ? 'hidden' : ''}">`;
+
+    // Parent-level tasks in this group
+    if (group.tasks.length > 0) {
+      html += buildTaskTable(group.tasks, false);
+    }
+
+    // Child sub-groups
+    Object.entries(group.childGroups).forEach(([cgKey, cg]) => {
+      const cgCollapsed = taskGroupCollapsed[cgKey] || false;
+      const cgTotal = cg.tasks.length;
+      html += `<div style="border-top:1px solid var(--border);">
+        <div class="task-group-header" style="background:var(--surface3);padding:7px 14px 7px 28px;" onclick="toggleTaskGroup('${cgKey}')">
+          <span class="task-group-toggle ${cgCollapsed ? '' : 'open'}" style="font-size:10px;">&#x25B6;</span>
+          <div class="task-group-title" style="font-size:12px;font-weight:500;">
+            <span style="color:var(--text3);font-family:var(--mono);font-size:10px;">&#x21B3; ${esc(cg.scopeId)}</span>
+            ${esc(cg.label)}
+          </div>
+          <div class="task-group-meta">
+            <span style="font-family:var(--mono);font-size:10px;">${cgTotal} task${cgTotal !== 1 ? 's' : ''}</span>
+            <button class="btn btn-secondary btn-xs" style="margin-left:4px;font-size:10px;" onclick="event.stopPropagation();openTaskModal(-1,{scopeRef:'${esc(cgKey)}',module:'${esc(cg.label)}'})">+ Add</button>
+          </div>
+        </div>
+        <div class="task-group-body ${cgCollapsed ? 'hidden' : ''}" style="padding-left:16px;">
+          ${cg.tasks.length > 0 ? buildTaskTable(cg.tasks, true) : '<div style="padding:10px 14px;font-size:11px;color:var(--text3);">No tasks yet for this scope item.</div>'}
+          <div class="task-group-add-row">
+            <span style="font-size:12px;color:var(--text3);">&#x21B3;</span>
+            <input class="task-group-add-input" placeholder="Quick-add task name, press Enter..."
+                   onkeydown="if(event.key==='Enter'){quickAddTaskToGroup('${cgKey}',this);}">
+            <button class="btn btn-secondary btn-xs" onclick="quickAddTaskToGroup('${cgKey}',this.previousElementSibling)">Add</button>
+          </div>
+        </div>
+      </div>`;
+    });
+
+    // Add-row at bottom of group
+    html += `<div class="task-group-add-row">
+      <span style="font-size:13px;color:var(--text3);">${isIndependent ? '&#x2b;' : '&#x21B3;'}</span>
+      <input class="task-group-add-input" placeholder="Quick-add task to this group, press Enter..."
+             onkeydown="if(event.key==='Enter'){quickAddTaskToGroup('${gKey}',this);}">
+      <button class="btn btn-secondary btn-xs" onclick="quickAddTaskToGroup('${gKey}',this.previousElementSibling)">Add</button>
+    </div>`;
+
+    html += `</div></div>`;
+  });
+
+  container.innerHTML = html;
+}
+
+function buildTaskTable(taskEntries, compact) {
+  return `<table>
+    <thead><tr>
+      <th>ID</th><th>Task Name</th>
+      ${compact ? '' : '<th>Module</th>'}
+      <th>Priority</th><th>Assigned To</th><th>Status</th><th>Actions</th>
+    </tr></thead>
+    <tbody>
+      ${taskEntries.map(({ t, idx }) => `
+        <tr>
+          <td class="mono" style="font-size:11px;">${esc(t.id)}</td>
+          <td style="font-weight:500;font-size:12px;">
+            ${t.isScopeItem ? '<span class="task-row-scope-tag">SCOPE</span> ' : ''}
+            ${esc(t.name)}
+          </td>
+          ${compact ? '' : `<td class="mono" style="font-size:11px;">${esc(t.module)||'—'}</td>`}
+          <td>${priorityBadge(t.priority)}</td>
+          <td style="font-size:12px;">${esc(t.assigned)||'—'}</td>
+          <td>${statusBadge(t.status)}</td>
+          <td><div class="td-actions">
+            <button class="btn btn-secondary btn-xs" onclick="viewTask(${idx})" title="View">&#x1F441;</button>
+            <button class="btn btn-secondary btn-xs" onclick="openTaskModal(${idx})" title="Edit">&#x270F;</button>
+            <button class="btn btn-danger btn-xs" onclick="deleteTask(${idx})" title="Delete">&#x2715;</button>
+          </div></td>
+        </tr>
+      `).join('')}
+    </tbody>
+  </table>`;
+}
+
+function toggleTaskGroup(key) {
+  taskGroupCollapsed[key] = !taskGroupCollapsed[key];
+  renderTasks();
+}
+
+function deleteTask(i) {
+  if (!confirm('Delete this task?')) return;
+  state.tasks.splice(i, 1);
+  renderTasks();
+  refreshDashboard();
+  notify('Task deleted.', 'success');
+}
+
+function viewTask(i) {
+  const t = state.tasks[i];
+  document.getElementById('view-task-body').innerHTML = `
+    <div style="display:grid;gap:14px;">
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+        <span class="badge badge-not-started" style="font-size:12px;padding:5px 12px;">${esc(t.id)}</span>
+        ${statusBadge(t.status)} ${priorityBadge(t.priority)}
+        ${t.isScopeItem ? `<span class="task-row-scope-tag" style="font-size:11px;padding:3px 8px;">SCOPE</span>` : ''}
+      </div>
+      ${t.scopeRef ? `<div style="background:rgba(0,212,170,0.07);border:1px solid rgba(0,212,170,0.2);border-radius:7px;padding:8px 12px;font-size:12px;color:var(--success);display:flex;align-items:center;gap:8px;">&#x1F517; Linked to scope item: <strong>${esc(t.scopeRef)}</strong></div>` : ''}
+      <div><label>Task Name</label><div style="margin-top:4px;font-weight:600;font-size:15px;">${esc(t.name)}</div></div>
+      <div><label>Module / Area</label><div style="margin-top:4px;color:var(--text2);">${esc(t.module) || '—'}</div></div>
+      <div><label>Assigned To</label><div style="margin-top:4px;">${esc(t.assigned) || '—'}</div></div>
+      <div><label>Description</label><div style="margin-top:4px;color:var(--text2);white-space:pre-wrap;">${esc(t.desc) || '—'}</div></div>
+      <div><label>Expected Result</label><div style="margin-top:4px;color:var(--text2);white-space:pre-wrap;">${esc(t.expected) || '—'}</div></div>
+      <div><label>Actual Result</label><div style="margin-top:4px;white-space:pre-wrap;">${esc(t.actual) || '—'}</div></div>
+      <div><label>Comments</label><div style="margin-top:4px;color:var(--text2);white-space:pre-wrap;">${esc(t.comments) || '—'}</div></div>
+    </div>`;
+  document.getElementById('view-task-modal').classList.add('open');
+}
+
+// =============== TEST CASES ===============
+function refreshTcTaskLinks() {
+  const sel = document.getElementById('tc-task-link');
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">— Select Task —</option>' + state.tasks.map(t => `<option value="${esc(t.id)}">${esc(t.id)} — ${esc(t.name)}</option>`).join('');
+  sel.value = cur;
+}
+
+function openTcModal(editIdx = -1) {
+  tcEditIndex = editIdx;
+  refreshTcTaskLinks();
+  const title = document.getElementById('tc-modal-title');
+  if (editIdx >= 0) {
+    title.textContent = 'Edit Test Case';
+    const tc = state.testCases[editIdx];
+    document.getElementById('tc-id').value = tc.id;
+    document.getElementById('tc-task-link').value = tc.taskLink;
+    document.getElementById('tc-status').value = tc.status;
+    document.getElementById('tc-tested-by').value = tc.testedBy;
+    document.getElementById('tc-date').value = tc.date;
+    document.getElementById('tc-evidence').value = tc.evidence;
+    document.getElementById('tc-scenario').value = tc.scenario;
+    document.getElementById('tc-steps').value = tc.steps;
+    document.getElementById('tc-expected').value = tc.expected;
+    document.getElementById('tc-actual').value = tc.actual;
+    document.getElementById('tc-comments').value = tc.comments;
+    tempTcScreenshots = Array.isArray(tc.screenshots) ? JSON.parse(JSON.stringify(tc.screenshots)) : [];
+  } else {
+    title.textContent = 'Add Test Case';
+    const nextId = 'TC-' + String(state.testCases.length + 1).padStart(3, '0');
+    document.getElementById('tc-id').value = nextId;
+    ['tc-tested-by', 'tc-evidence', 'tc-scenario', 'tc-steps', 'tc-expected', 'tc-actual', 'tc-comments'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('tc-task-link').value = '';
+    document.getElementById('tc-status').value = 'Not Tested';
+    document.getElementById('tc-date').value = '';
+    tempTcScreenshots = [];
+  }
+  renderTcScreenshotList();
+  const screenshotInput = document.getElementById('tc-screenshot-files');
+  if (screenshotInput) screenshotInput.value = '';
+  const stepsFileInput = document.getElementById('tc-steps-file');
+  const stepsFileName = document.getElementById('tc-steps-file-name');
+  if (stepsFileInput) stepsFileInput.value = '';
+  if (stepsFileName) stepsFileName.textContent = '';
+  document.getElementById('tc-modal').classList.add('open');
+}
+
+function readFileAsText(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(reader.error || new Error('Unable to read file.'));
+    reader.readAsText(file);
+  });
+}
+
+function readFileAsArrayBuffer(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(reader.error || new Error('Unable to read file.'));
+    reader.readAsArrayBuffer(file);
+  });
+}
+
+function stripHtmlToText(htmlText) {
+  const doc = new DOMParser().parseFromString(htmlText, 'text/html');
+  return (doc.body && doc.body.innerText) ? doc.body.innerText : htmlText.replace(/<[^>]+>/g, ' ');
+}
+
+function normaliseTestStepsText(text) {
+  let cleaned = String(text || '')
+    .replace(/\r\n/g, '\n')
+    .replace(/\t/g, ' ')
+    .split('\n')
+    .map(line => line.trim())
+    .filter(Boolean)
+    .join('\n');
+  return cleaned;
+}
+
+async function handleTcStepsFile(files) {
+  const file = files && files[0];
+  if (!file) return;
+  const ext = (file.name.split('.').pop() || '').toLowerCase();
+  let text = '';
+  try {
+    if (['txt','md','csv','json'].includes(ext)) {
+      text = await readFileAsText(file);
+    } else if (ext === 'html' || ext === 'htm') {
+      text = stripHtmlToText(await readFileAsText(file));
+    } else if (ext === 'docx') {
+      if (!window.mammoth) throw new Error('DOCX reader library is not loaded. Please use TXT/CSV or check internet access.');
+      const result = await window.mammoth.extractRawText({ arrayBuffer: await readFileAsArrayBuffer(file) });
+      text = result.value || '';
+    } else if (ext === 'pdf') {
+      if (!window.pdfjsLib) throw new Error('PDF reader library is not loaded. Please use TXT/CSV or check internet access.');
+      if (window.pdfjsLib.GlobalWorkerOptions) window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+      const pdf = await window.pdfjsLib.getDocument({ data: await readFileAsArrayBuffer(file) }).promise;
+      const pages = [];
+      for (let i = 1; i <= pdf.numPages; i++) {
+        const page = await pdf.getPage(i);
+        const content = await page.getTextContent();
+        pages.push(content.items.map(item => item.str).join(' '));
+      }
+      text = pages.join('\n');
+    } else if (['xlsx','xls'].includes(ext)) {
+      if (!window.XLSX) throw new Error('Excel reader library is not loaded. Please use TXT/CSV or check internet access.');
+      const wb = window.XLSX.read(await readFileAsArrayBuffer(file), { type: 'array' });
+      text = wb.SheetNames.map(name => window.XLSX.utils.sheet_to_csv(wb.Sheets[name])).join('\n');
+    } else {
+      throw new Error('Unsupported file type. Please upload TXT, CSV, MD, JSON, HTML, DOCX, PDF, or XLSX.');
+    }
+
+    text = normaliseTestStepsText(text);
+    if (!text) throw new Error('No readable test steps were found in this file.');
+
+    document.getElementById('tc-steps').value = text;
+    document.getElementById('tc-steps-file-name').textContent = 'Imported: ' + file.name;
+    notify('Test steps imported from file.', 'success');
+  } catch (err) {
+    notify(err.message || 'Unable to import test steps from this file.', 'error');
+  }
+}
+
+function handleTcStepsDrop(event) {
+  event.preventDefault();
+  event.stopPropagation();
+  document.getElementById('tc-steps-drop-zone').classList.remove('drag-over');
+  handleTcStepsFile(event.dataTransfer.files);
+}
+function handleTcStepsDragOver(event) {
+  event.preventDefault();
+  document.getElementById('tc-steps-drop-zone').classList.add('drag-over');
+}
+function handleTcStepsDragLeave(event) {
+  event.preventDefault();
+  document.getElementById('tc-steps-drop-zone').classList.remove('drag-over');
+}
+function clearTcStepsFile(event) {
+  if (event) event.stopPropagation();
+  const input = document.getElementById('tc-steps-file');
+  if (input) input.value = '';
+  document.getElementById('tc-steps-file-name').textContent = '';
+}
+
+
+function readFileAsDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(reader.error || new Error('Unable to read image file.'));
+    reader.readAsDataURL(file);
+  });
+}
+
+async function handleTcScreenshots(files) {
+  const list = Array.from(files || []);
+  if (!list.length) return;
+  const validTypes = ['image/png','image/jpeg','image/jpg','image/webp','image/gif'];
+  try {
+    for (const file of list) {
+      if (!validTypes.includes(file.type) && !/\.(png|jpe?g|webp|gif)$/i.test(file.name)) {
+        throw new Error(file.name + ' is not a supported screenshot image.');
+      }
+      tempTcScreenshots.push({
+        id: uid('shot'),
+        name: file.name,
+        size: file.size,
+        type: file.type || 'image',
+        dataUrl: await readFileAsDataUrl(file),
+        addedAt: new Date().toISOString()
+      });
+    }
+    const input = document.getElementById('tc-screenshot-files');
+    if (input) input.value = '';
+    renderTcScreenshotList();
+    notify(list.length + ' screenshot(s) attached to this test case.', 'success');
+  } catch (err) {
+    notify(err.message || 'Unable to attach screenshots.', 'error');
+  }
+}
+
+function renderTcScreenshotList() {
+  const list = document.getElementById('tc-screenshot-list');
+  if (!list) return;
+  if (!tempTcScreenshots.length) {
+    list.innerHTML = '<div class="scope-empty-hint" style="padding:10px 0;">No screenshots attached yet.</div>';
+    return;
+  }
+  list.innerHTML = tempTcScreenshots.map((shot, idx) => `
+    <div class="file-item" style="align-items:flex-start;gap:12px;">
+      <div style="display:flex;gap:10px;align-items:center;min-width:0;flex:1;">
+        <img src="${shot.dataUrl}" alt="${esc(shot.name)}" style="width:72px;height:48px;object-fit:cover;border-radius:6px;border:1px solid var(--border);flex-shrink:0;">
+        <div style="min-width:0;">
+          <div class="file-item-name" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">🖼️ ${esc(shot.name)}</div>
+          <div style="font-size:10px;color:var(--text3);font-family:var(--mono);">${formatBytes(shot.size || 0)}</div>
+        </div>
+      </div>
+      <button type="button" class="btn btn-danger btn-xs" onclick="removeTcScreenshot(${idx})">Remove</button>
+    </div>
+  `).join('');
+}
+
+function removeTcScreenshot(idx) {
+  tempTcScreenshots.splice(idx, 1);
+  renderTcScreenshotList();
+}
+
+function handleTcScreenshotDrop(event) {
+  event.preventDefault();
+  event.stopPropagation();
+  document.getElementById('tc-screenshot-drop-zone').classList.remove('drag-over');
+  handleTcScreenshots(event.dataTransfer.files);
+}
+function handleTcScreenshotDragOver(event) {
+  event.preventDefault();
+  document.getElementById('tc-screenshot-drop-zone').classList.add('drag-over');
+}
+function handleTcScreenshotDragLeave(event) {
+  event.preventDefault();
+  document.getElementById('tc-screenshot-drop-zone').classList.remove('drag-over');
+}
+
+function saveTestCase() {
+  const tc = {
+    id: document.getElementById('tc-id').value || ('TC-' + String(state.testCases.length + 1).padStart(3, '0')),
+    taskLink: document.getElementById('tc-task-link').value,
+    status: document.getElementById('tc-status').value,
+    testedBy: document.getElementById('tc-tested-by').value,
+    date: document.getElementById('tc-date').value,
+    evidence: document.getElementById('tc-evidence').value,
+    scenario: document.getElementById('tc-scenario').value,
+    steps: document.getElementById('tc-steps').value,
+    expected: document.getElementById('tc-expected').value,
+    actual: document.getElementById('tc-actual').value,
+    comments: document.getElementById('tc-comments').value,
+    screenshots: JSON.parse(JSON.stringify(tempTcScreenshots || []))
+  };
+  if (!tc.scenario) { notify('Test scenario is required.', 'error'); return; }
+  if (tcEditIndex >= 0) {
+    state.testCases[tcEditIndex] = tc;
+    notify('Test case updated.', 'success');
+  } else {
+    state.testCases.push(tc);
+    notify('Test case added.', 'success');
+  }
+  closeModal('tc-modal');
+  renderTestCases();
+  refreshDashboard();
+}
+
+function renderTestCases() {
+  const tbody = document.getElementById('tc-tbody');
+  document.getElementById('tab-tc-count').textContent = state.testCases.length;
+  if (!state.testCases.length) {
+    tbody.innerHTML = '<tr><td colspan="8"><div class="empty-state"><span class="empty-state-icon">🧪</span><div class="empty-state-text">No test cases added yet.</div></div></td></tr>';
+    return;
+  }
+  tbody.innerHTML = state.testCases.map((tc, i) => `
+    <tr>
+      <td class="mono">${esc(tc.id)}</td>
+      <td class="mono" style="font-size:11px;">${esc(tc.taskLink) || '—'}</td>
+      <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${esc(tc.scenario)}">${esc(tc.scenario)}</td>
+      <td>${tcStatusBadge(tc.status)}</td>
+      <td>${esc(tc.testedBy) || '—'}</td>
+      <td class="mono" style="font-size:11px;">${tc.date || '—'}</td>
+      <td class="mono" style="font-size:11px;">${esc(tc.evidence) || '—'}${(tc.screenshots && tc.screenshots.length) ? `<br><span style="color:var(--accent);">🖼️ ${tc.screenshots.length} screenshot(s)</span>` : ''}</td>
+      <td><div class="td-actions">
+        <button class="btn btn-secondary btn-xs" onclick="viewTc(${i})">👁</button>
+        <button class="btn btn-secondary btn-xs" onclick="openTcModal(${i})">✏</button>
+        <button class="btn btn-danger btn-xs" onclick="deleteTc(${i})">✕</button>
+      </div></td>
+    </tr>
+  `).join('');
+}
+
+function deleteTc(i) {
+  if (!confirm('Delete this test case?')) return;
+  state.testCases.splice(i, 1);
+  renderTestCases();
+  refreshDashboard();
+  notify('Test case deleted.', 'success');
+}
+
+function viewTc(i) {
+  const tc = state.testCases[i];
+  document.getElementById('view-tc-body').innerHTML = `
+    <div style="display:grid;gap:14px;">
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+        <span class="badge badge-not-started" style="font-size:12px;padding:5px 12px;">${esc(tc.id)}</span>
+        ${tcStatusBadge(tc.status)}
+        ${tc.taskLink ? `<span style="font-size:11px;color:var(--text2);font-family:var(--mono);">→ ${esc(tc.taskLink)}</span>` : ''}
+      </div>
+      <div><label>Test Scenario</label><div style="margin-top:4px;font-weight:600;">${esc(tc.scenario)}</div></div>
+      <div><label>Test Steps</label><div style="margin-top:4px;color:var(--text2);white-space:pre-wrap;font-family:var(--mono);font-size:12px;">${esc(tc.steps) || '—'}</div></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+        <div><label>Expected Result</label><div style="margin-top:4px;color:var(--text2);white-space:pre-wrap;">${esc(tc.expected) || '—'}</div></div>
+        <div><label>Actual Result</label><div style="margin-top:4px;white-space:pre-wrap;">${esc(tc.actual) || '—'}</div></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+        <div><label>Tested By</label><div style="margin-top:4px;">${esc(tc.testedBy) || '—'}</div></div>
+        <div><label>Testing Date</label><div style="margin-top:4px;font-family:var(--mono);font-size:12px;">${tc.date || '—'}</div></div>
+      </div>
+      ${tc.evidence ? `<div><label>Evidence</label><div style="margin-top:4px;color:var(--accent);font-family:var(--mono);font-size:12px;">📎 ${esc(tc.evidence)}</div></div>` : ''}
+      ${(tc.screenshots && tc.screenshots.length) ? `<div><label>Screen Shots</label><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-top:8px;">${tc.screenshots.map(shot => `<a href="${shot.dataUrl}" target="_blank" style="text-decoration:none;color:var(--text);background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:8px;display:block;"><img src="${shot.dataUrl}" alt="${esc(shot.name)}" style="width:100%;height:100px;object-fit:cover;border-radius:6px;border:1px solid var(--border);"><div style="font-size:10px;color:var(--text2);font-family:var(--mono);margin-top:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">🖼️ ${esc(shot.name)}</div></a>`).join('')}</div></div>` : ''}
+      <div><label>Comments</label><div style="margin-top:4px;color:var(--text2);white-space:pre-wrap;">${esc(tc.comments) || '—'}</div></div>
+    </div>`;
+  document.getElementById('view-tc-modal').classList.add('open');
+}
+
+// =============== EVIDENCE ===============
+function refreshEvidenceLinks() {
+  const taskSel = document.getElementById('ev-task-link');
+  const tcSel = document.getElementById('ev-tc-link');
+  const cur1 = taskSel.value, cur2 = tcSel.value;
+  taskSel.innerHTML = '<option value="">— Select Task —</option>' + state.tasks.map(t => `<option value="${esc(t.id)}">${esc(t.id)} — ${esc(t.name)}</option>`).join('');
+  tcSel.innerHTML = '<option value="">— Select Test Case —</option>' + state.testCases.map(tc => `<option value="${esc(tc.id)}">${esc(tc.id)} — ${esc(tc.scenario).slice(0,40)}</option>`).join('');
+  taskSel.value = cur1; tcSel.value = cur2;
+}
+
+function handleDragOver(e) { e.preventDefault(); document.getElementById('ev-drop-zone').classList.add('drag-over'); }
+function handleDragLeave(e) { document.getElementById('ev-drop-zone').classList.remove('drag-over'); }
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById('ev-drop-zone').classList.remove('drag-over');
+  addEvidence(e.dataTransfer.files);
+}
+
+function addEvidence(files) {
+  const taskLink = document.getElementById('ev-task-link').value;
+  const tcLink = document.getElementById('ev-tc-link').value;
+  const type = document.getElementById('ev-type').value;
+  const desc = document.getElementById('ev-desc').value;
+  Array.from(files).forEach(f => {
+    state.evidence.push({ name: f.name, size: f.size, type, desc, taskLink, tcLink, date: new Date().toISOString().slice(0,10) });
+  });
+  document.getElementById('ev-file').value = '';
+  renderEvidence();
+  notify(files.length + ' file(s) added to evidence.', 'success');
+}
+
+function renderEvidence() {
+  const list = document.getElementById('evidence-list');
+  document.getElementById('tab-ev-count').textContent = state.evidence.length;
+  document.getElementById('ev-count-label').textContent = state.evidence.length + ' file' + (state.evidence.length !== 1 ? 's' : '');
+  if (!state.evidence.length) {
+    list.innerHTML = '<div class="empty-state"><span class="empty-state-icon">📂</span><div class="empty-state-text">No evidence uploaded yet.</div></div>';
+    return;
+  }
+  list.innerHTML = '<div class="file-list">' + state.evidence.map((ev, i) => `
+    <div class="file-item">
+      <div class="file-item-name">
+        <span class="file-item-icon">${fileIcon(ev.name)}</span>
+        <div>
+          <div style="font-weight:500;color:var(--text);">${esc(ev.name)}</div>
+          <div style="font-size:10px;color:var(--text3);margin-top:2px;">
+            ${ev.type} &nbsp;·&nbsp; ${ev.date}
+            ${ev.taskLink ? ' &nbsp;·&nbsp; Task: ' + esc(ev.taskLink) : ''}
+            ${ev.tcLink ? ' &nbsp;·&nbsp; TC: ' + esc(ev.tcLink) : ''}
+            ${ev.desc ? ' &nbsp;·&nbsp; ' + esc(ev.desc) : ''}
+          </div>
+        </div>
+      </div>
+      <button class="btn btn-danger btn-xs" onclick="deleteEvidence(${i})">✕</button>
+    </div>
+  `).join('') + '</div>';
+}
+
+function deleteEvidence(i) {
+  state.evidence.splice(i, 1);
+  renderEvidence();
+  notify('Evidence removed.', 'success');
+}
+
+function fileIcon(name) {
+  const ext = name.split('.').pop().toLowerCase();
+  const map = { png: '🖼', jpg: '🖼', jpeg: '🖼', pdf: '📕', xlsx: '📗', xls: '📗', doc: '📘', docx: '📘', csv: '📊' };
+  return map[ext] || '📄';
+}
+
+
+// =============== DASHBOARD ===============
+function refreshDashboard() {
+  const tasks = state.tasks;
+  const tcs = state.testCases;
+
+  const tTotal = tasks.length;
+  const tCompleted = tasks.filter(t => t.status === 'Completed').length;
+  const tPassed = tasks.filter(t => t.status === 'Passed').length;
+  const tFailed = tasks.filter(t => t.status === 'Failed').length;
+  const tBlocked = tasks.filter(t => t.status === 'Blocked').length;
+  const tInProgress = tasks.filter(t => t.status === 'In Progress').length;
+  const tPending = tasks.filter(t => t.status === 'Not Started').length;
+
+  const tcTotal = tcs.length;
+  const tcPassed = tcs.filter(t => t.status === 'Passed').length;
+  const tcFailed = tcs.filter(t => t.status === 'Failed').length;
+  const tcBlocked = tcs.filter(t => t.status === 'Blocked').length;
+  const tcRetest = tcs.filter(t => t.status === 'Retest Required').length;
+  const tcNotTested = tcs.filter(t => t.status === 'Not Tested').length;
+
+  const statDefs = [
+    { label: 'Total Tasks', value: tTotal, color: 'var(--text)', icon: '📋' },
+    { label: 'Completed', value: tCompleted + tPassed, color: 'var(--success)', icon: '✅' },
+    { label: 'In Progress', value: tInProgress, color: 'var(--accent)', icon: '⏳' },
+    { label: 'Failed', value: tFailed, color: 'var(--danger)', icon: '❌' },
+    { label: 'Blocked', value: tBlocked, color: 'var(--warning)', icon: '🚫' },
+    { label: 'Total Test Cases', value: tcTotal, color: 'var(--text)', icon: '🧪' },
+    { label: 'TC Passed', value: tcPassed, color: 'var(--success)', icon: '✔' },
+    { label: 'TC Failed', value: tcFailed, color: 'var(--danger)', icon: '✖' },
+  ];
+
+  document.getElementById('dashboard-stats').innerHTML = statDefs.map(s => `
+    <div class="stat-card" style="--stat-color:${s.color}">
+      <span class="stat-icon">${s.icon}</span>
+      <div class="stat-value">${s.value}</div>
+      <div class="stat-label">${s.label}</div>
+    </div>
+  `).join('');
+
+  // Task breakdown
+  const taskBreakdown = [
+    { label: 'Not Started', count: tPending, cls: 'badge-not-started' },
+    { label: 'In Progress', count: tInProgress, cls: 'badge-in-progress' },
+    { label: 'Passed', count: tPassed, cls: 'badge-passed' },
+    { label: 'Failed', count: tFailed, cls: 'badge-failed' },
+    { label: 'Blocked', count: tBlocked, cls: 'badge-blocked' },
+    { label: 'Completed', count: tCompleted, cls: 'badge-completed' },
+  ];
+  document.getElementById('task-breakdown').innerHTML = taskBreakdown.map(b => `
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);">
+      <span class="badge ${b.cls}">${b.label}</span>
+      <span style="font-family:var(--mono);font-size:13px;font-weight:600;">${b.count}</span>
+    </div>
+  `).join('');
+
+  const tcBreakdown = [
+    { label: 'Not Tested', count: tcNotTested, cls: 'badge-not-tested' },
+    { label: 'Passed', count: tcPassed, cls: 'badge-passed' },
+    { label: 'Failed', count: tcFailed, cls: 'badge-failed' },
+    { label: 'Blocked', count: tcBlocked, cls: 'badge-blocked' },
+    { label: 'Retest Required', count: tcRetest, cls: 'badge-retest' },
+  ];
+  document.getElementById('tc-breakdown').innerHTML = tcBreakdown.map(b => `
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);">
+      <span class="badge ${b.cls}">${b.label}</span>
+      <span style="font-family:var(--mono);font-size:13px;font-weight:600;">${b.count}</span>
+    </div>
+  `).join('');
+
+  // Readiness
+  const positiveTasks = tCompleted + tPassed;
+  const positiveTcs = tcPassed;
+  const totalItems = tTotal + tcTotal;
+  const positiveItems = positiveTasks + positiveTcs;
+  const pct = totalItems > 0 ? Math.round((positiveItems / totalItems) * 100) : 0;
+  document.getElementById('readiness-fill').style.width = pct + '%';
+  document.getElementById('readiness-pct-label').textContent = pct + '%';
+}
+
+// =============== BADGES ===============
+function statusBadge(s) {
+  const map = {
+    'Not Started': 'badge-not-started', 'In Progress': 'badge-in-progress',
+    'Passed': 'badge-passed', 'Failed': 'badge-failed',
+    'Blocked': 'badge-blocked', 'Completed': 'badge-completed'
+  };
+  return `<span class="badge ${map[s] || 'badge-not-started'}">${esc(s)}</span>`;
+}
+
+function tcStatusBadge(s) {
+  const map = {
+    'Not Tested': 'badge-not-tested', 'Passed': 'badge-passed',
+    'Failed': 'badge-failed', 'Blocked': 'badge-blocked',
+    'Retest Required': 'badge-retest'
+  };
+  return `<span class="badge ${map[s] || 'badge-not-tested'}">${esc(s)}</span>`;
+}
+
+function priorityBadge(p) {
+  const map = { High: 'badge-failed', Medium: 'badge-in-progress', Low: 'badge-not-started' };
+  return `<span class="badge ${map[p] || 'badge-not-started'}">${esc(p)}</span>`;
+}
+
+// =============== MODALS ===============
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+document.querySelectorAll('.modal-overlay').forEach(overlay => {
+  overlay.addEventListener('click', function(e) {
+    if (e.target === this) this.classList.remove('open');
+  });
+});
+
+// =============== EXPORT ===============
+function openExport() {
+  document.getElementById('export-modal').classList.add('open');
+}
+
+function exportAs(type) {
+  if (type === 'html') {
+    const html = generateHtmlReport();
+    const blob = new Blob([html], { type: 'text/html' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = (state.info.client || 'client') + '_service_update_report.html';
+    a.click();
+    notify('HTML report exported.', 'success');
+  } else if (type === 'print') {
+    closeModal('export-modal');
+    window.print();
+  } else if (type === 'csv') {
+    const tasksCsv = [
+      ['Task ID', 'Task Name', 'Module', 'Priority', 'Assigned To', 'Status', 'Description', 'Expected Result', 'Actual Result', 'Comments'],
+      ...state.tasks.map(t => [t.id, t.name, t.module, t.priority, t.assigned, t.status, t.desc, t.expected, t.actual, t.comments])
+    ].map(r => r.map(c => '"' + String(c).replace(/"/g, '""') + '"').join(',')).join('\n');
+
+    const tcCsv = [
+      ['TC ID', 'Related Task', 'Scenario', 'Status', 'Tested By', 'Date', 'Expected', 'Actual', 'Comments'],
+      ...state.testCases.map(tc => [tc.id, tc.taskLink, tc.scenario, tc.status, tc.testedBy, tc.date, tc.expected, tc.actual, tc.comments])
+    ].map(r => r.map(c => '"' + String(c).replace(/"/g, '""') + '"').join(',')).join('\n');
+
+    const combined = '=== TASKS ===\n' + tasksCsv + '\n\n=== TEST CASES ===\n' + tcCsv;
+    const blob = new Blob([combined], { type: 'text/csv' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = (state.info.client || 'client') + '_service_update.csv';
+    a.click();
+    notify('CSV exported.', 'success');
+  }
+  closeModal('export-modal');
+}
+
+function generateHtmlReport() {
+  const info = state.info;
+  const tasks = state.tasks;
+  const tcs = state.testCases;
+  const tPassed = tasks.filter(t => t.status === 'Passed' || t.status === 'Completed').length;
+  const tcPassed = tcs.filter(t => t.status === 'Passed').length;
+
+  return `<!DOCTYPE html>
+<html><head><meta charset="UTF-8"><title>Service Update Report - ${info.client || ''}</title>
+<style>
+body{font-family:Arial,sans-serif;max-width:1100px;margin:40px auto;padding:0 20px;color:#222;font-size:13px;}
+h1{font-size:22px;border-bottom:3px solid #4f8ef7;padding-bottom:10px;margin-bottom:20px;}
+h2{font-size:16px;margin-top:30px;margin-bottom:10px;color:#4f8ef7;}
+table{width:100%;border-collapse:collapse;margin-bottom:20px;}
+th{background:#f0f4ff;padding:8px 10px;text-align:left;font-size:11px;text-transform:uppercase;color:#555;border:1px solid #dde;}
+td{padding:8px 10px;border:1px solid #dde;vertical-align:top;}
+.badge{padding:3px 8px;border-radius:10px;font-size:10px;font-weight:700;text-transform:uppercase;}
+.badge-passed{background:#d4faf0;color:#009e7a;}.badge-failed{background:#fde8ed;color:#c0294a;}
+.badge-blocked{background:#fff4e0;color:#b07000;}.badge-in-progress{background:#e8f0fe;color:#3d6bd6;}
+.badge-not-started{background:#f2f2f2;color:#888;}.badge-completed{background:#f0eeff;color:#6b4ac9;}
+.kv{display:flex;gap:10px;margin-bottom:8px;}.kv label{font-weight:700;min-width:160px;color:#555;font-size:11px;text-transform:uppercase;}
+.section{margin-bottom:30px;padding:20px;border:1px solid #dde;border-radius:8px;}
+.header-block{background:#f8f9ff;padding:20px;border-radius:8px;margin-bottom:20px;}
+.stat-row{display:flex;gap:20px;margin-bottom:20px;flex-wrap:wrap;}
+.stat-box{padding:14px 20px;border:1px solid #dde;border-radius:8px;min-width:120px;text-align:center;}
+.stat-num{font-size:28px;font-weight:700;}.stat-lbl{font-size:11px;color:#888;text-transform:uppercase;}
+</style></head><body>
+<h1>Service Update Report</h1>
+<div class="header-block">
+  <div class="kv"><label>Client:</label><span><b>${info.client||'—'}</b></span></div>
+  <div class="kv"><label>Update Name:</label><span>${info.update||'—'}</span></div>
+  <div class="kv"><label>Environment:</label><span>${info.env||'—'}</span></div>
+  <div class="kv"><label>Overall Status:</label><span>${info.status||'—'}</span></div>
+  <div class="kv"><label>Planned Date:</label><span>${info.plannedDate||'—'}</span></div>
+  <div class="kv"><label>Testing Start:</label><span>${info.testStart||'—'}</span></div>
+  <div class="kv"><label>Testing End:</label><span>${info.testEnd||'—'}</span></div>
+  <div class="kv"><label>Prepared By:</label><span>${info.preparedBy||'—'}</span></div>
+  ${info.notes ? `<div class="kv"><label>Notes:</label><span>${info.notes}</span></div>` : ''}
+</div>
+<div class="stat-row">
+  <div class="stat-box"><div class="stat-num">${tasks.length}</div><div class="stat-lbl">Total Tasks</div></div>
+  <div class="stat-box"><div class="stat-num" style="color:green">${tPassed}</div><div class="stat-lbl">Tasks Passed</div></div>
+  <div class="stat-box"><div class="stat-num" style="color:#c0294a">${tasks.filter(t=>t.status==='Failed').length}</div><div class="stat-lbl">Tasks Failed</div></div>
+  <div class="stat-box"><div class="stat-num">${tcs.length}</div><div class="stat-lbl">Total TCs</div></div>
+  <div class="stat-box"><div class="stat-num" style="color:green">${tcPassed}</div><div class="stat-lbl">TCs Passed</div></div>
+  <div class="stat-box"><div class="stat-num" style="color:#c0294a">${tcs.filter(t=>t.status==='Failed').length}</div><div class="stat-lbl">TCs Failed</div></div>
+</div>
+<h2>Tasks</h2>
+<table><thead><tr><th>ID</th><th>Name</th><th>Module</th><th>Priority</th><th>Assigned To</th><th>Status</th><th>Expected Result</th><th>Actual Result</th></tr></thead>
+<tbody>${tasks.map(t=>`<tr><td>${t.id}</td><td>${t.name}</td><td>${t.module}</td><td>${t.priority}</td><td>${t.assigned}</td><td><span class="badge badge-${t.status.toLowerCase().replace(' ','-')}">${t.status}</span></td><td>${t.expected}</td><td>${t.actual}</td></tr>`).join('')||'<tr><td colspan="8">No tasks.</td></tr>'}</tbody></table>
+<h2>Test Cases</h2>
+<table><thead><tr><th>ID</th><th>Task</th><th>Scenario</th><th>Status</th><th>Tested By</th><th>Date</th><th>Expected</th><th>Actual</th></tr></thead>
+<tbody>${tcs.map(tc=>`<tr><td>${tc.id}</td><td>${tc.taskLink||'—'}</td><td>${tc.scenario}</td><td><span class="badge badge-${tc.status.toLowerCase().replace(' ','-')}">${tc.status}</span></td><td>${tc.testedBy||'—'}</td><td>${tc.date||'—'}</td><td>${tc.expected||'—'}</td><td>${tc.actual||'—'}</td></tr>`).join('')||'<tr><td colspan="8">No test cases.</td></tr>'}</tbody></table>
+<p style="color:#aaa;font-size:11px;margin-top:40px;border-top:1px solid #eee;padding-top:10px;">Generated by Service Update Manager — ${new Date().toLocaleString()}</p>
+</body></html>`;
+}
+
+// =============== NOTIFICATION ===============
+function notify(msg, type = 'success') {
+  const el = document.getElementById('notification');
+  el.textContent = (type === 'success' ? '✓ ' : '⚠ ') + msg;
+  el.className = 'notification ' + type + ' show';
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove('show'), 3000);
+}
+
+// =============== UTILS ===============
+function esc(s) {
+  return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+// =============== INIT ===============
+['quick-client-name','quick-client-update','new-client-name','new-client-update','new-service-update-name','new-service-update-env'].forEach((id) => {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      if (id.startsWith('quick-')) createClientFromQuickAdd(); else if (id.startsWith('new-service-update')) createServiceUpdate(); else createClient();
+    }
+  });
+});
+ensureProgrammedClient();
+renderClientLauncher();
+const bootClient = getCurrentClient();
+if (bootClient) applyWorkspace(bootClient.workspace || blankWorkspace(bootClient.name));
+// Keep the client selector visible on startup so a client is always chosen first.
+document.getElementById('client-launcher').classList.remove('hidden');
+</script>
+</body>
+</html>
